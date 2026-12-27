@@ -3,6 +3,10 @@ import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 
 import generateToken, { getCookieOptions } from "../utils/generateToken.js";
+import {
+  requestPasswordReset,
+  resetPassword as resetPasswordService,
+} from "../services/passwordResetService.js";
 
 // ========================================
 // REGISTER USER
@@ -23,9 +27,7 @@ export const register = asyncHandler(async (req, res) => {
     email,
     password,
   });
-
-  generateToken(res, user._id);
-
+  generateToken(res, user._id, user.sessionVersion);
   res.status(201).json({
     success: true,
     message: "User registered successfully",
@@ -52,7 +54,7 @@ export const login = asyncHandler(async (req, res) => {
 
   const user = await User.findOne({
     email,
-  }).select("+password");
+  }).select("+password +sessionVersion");
 
   if (!user || !user.isActive) {
     throw new ApiError(401, "Invalid email or password");
@@ -64,7 +66,7 @@ export const login = asyncHandler(async (req, res) => {
     throw new ApiError(401, "Invalid email or password");
   }
 
-  generateToken(res, user._id);
+  generateToken(res, user._id, user.sessionVersion);
 
   res.status(200).json({
     success: true,
@@ -115,5 +117,43 @@ export const getCurrentUser = asyncHandler(async (req, res) => {
         createdAt: req.user.createdAt,
       },
     },
+  });
+});
+
+// ========================================
+// FORGOT PASSWORD
+// POST /api/auth/forgot-password
+// ========================================
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+
+  const message = requestPasswordReset(email);
+
+  res.status(202).json({
+    success: true,
+    message,
+  });
+});
+// ========================================
+// RESET PASSWORD
+// POST /api/auth/reset-password
+// ========================================
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { token, newPassword } = req.body;
+
+  // Reset password and invalidate previous sessions
+  await resetPasswordService({
+    token,
+    newPassword,
+  });
+
+  // Clear existing authentication cookie
+  res.clearCookie("token", getCookieOptions());
+
+  res.status(200).json({
+    success: true,
+    message: "Password reset successfully. Please login again.",
   });
 });

@@ -84,6 +84,22 @@ function Login() {
           {...register("password")}
         />
 
+        {/* Forgot Password Link */}
+        <div className="flex justify-end">
+          <Link
+            to={ROUTES.FORGOT_PASSWORD}
+            className="
+      rounded-md text-sm font-semibold
+      text-primary-text hover:underline
+      focus-visible:outline-2
+      focus-visible:outline-offset-4
+      focus-visible:outline-focus-ring
+    "
+          >
+            Forgot password?
+          </Link>
+        </div>
+
         <Button
           type="submit"
           size="lg"

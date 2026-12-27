@@ -36,3 +36,22 @@ export const loginSchema = z.object({
 
   password: passwordSchema,
 });
+
+// Forgot password validation
+export const forgotPasswordSchema = loginSchema.pick({
+  email: true,
+});
+
+// Reset password validation
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().regex(/^[a-f0-9]{64}$/, "Invalid reset token"),
+
+    newPassword: passwordSchema,
+
+    confirmPassword: z.string().min(1, "Please confirm your password"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });

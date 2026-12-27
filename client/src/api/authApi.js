@@ -30,3 +30,22 @@ export const getMeApi = async () => {
 
   return response.data;
 };
+// Forgot Password
+export const forgotPasswordApi = async (data) => {
+  const response = await axiosInstance.post(
+    API_ENDPOINTS.AUTH.FORGOT_PASSWORD,
+    data,
+  );
+
+  return response.data;
+};
+
+// Reset Password
+export const resetPasswordApi = async (data) => {
+  const response = await axiosInstance.post(
+    API_ENDPOINTS.AUTH.RESET_PASSWORD,
+    data,
+  );
+
+  return response.data;
+};

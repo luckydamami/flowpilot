@@ -35,12 +35,42 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+
+    // Password reset token hash
+    passwordResetTokenHash: {
+      type: String,
+      select: false,
+    },
+
+    // Password reset expiration
+    passwordResetExpiresAt: {
+      type: Date,
+      select: false,
+    },
+
+    // Last password change timestamp
+    passwordChangedAt: {
+      type: Date,
+      select: false,
+    },
+    // JWT session version
+    sessionVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+      select: false,
+    },
   },
   {
     timestamps: true,
+
     toJSON: {
       transform(doc, ret) {
         delete ret.password;
+        delete ret.passwordResetTokenHash;
+        delete ret.passwordResetExpiresAt;
+        delete ret.passwordChangedAt;
+        delete ret.sessionVersion;
         delete ret.__v;
         return ret;
       },

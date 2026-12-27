@@ -38,3 +38,20 @@ export const registerSchema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
+
+// Forgot password validation
+export const forgotPasswordSchema = z.object({
+  email: emailSchema.max(254, "Email address is too long"),
+});
+
+// Reset password validation
+export const resetPasswordSchema = z
+  .object({
+    newPassword: registerSchema.shape.password,
+
+    confirmPassword: z.string().min(1, "Please confirm your password"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });

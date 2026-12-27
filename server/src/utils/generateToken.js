@@ -6,18 +6,21 @@ export const getCookieOptions = () => {
 
     secure: process.env.NODE_ENV === "production",
 
-    sameSite: process.env.NODE_ENV === "production" && process.env.COOKIE_CROSS_SITE === "true"
-      ? "none"
-      : "lax",
+    sameSite:
+      process.env.NODE_ENV === "production" &&
+      process.env.COOKIE_CROSS_SITE === "true"
+        ? "none"
+        : "lax",
 
     path: "/",
   };
 };
 
-const generateToken = (res, userId) => {
+const generateToken = (res, userId, sessionVersion = 0) => {
   const token = jwt.sign(
     {
       userId: userId.toString(),
+      sessionVersion,
     },
     process.env.JWT_SECRET,
     {

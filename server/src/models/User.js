@@ -36,6 +36,46 @@ const userSchema = new mongoose.Schema(
       default: true,
     },
 
+    // Email verification status
+    emailVerificationStatus: {
+      type: String,
+      enum: ["pending", "verified", "legacy"],
+      // Never backfill old accounts as pending during hydration or save.
+      default: function () {
+        return this?.isNew === false ? undefined : "pending";
+      },
+    },
+
+    // Email verification token hash
+    emailVerificationTokenHash: {
+      type: String,
+      select: false,
+    },
+
+    // Email verification token expiration
+    emailVerificationExpiresAt: {
+      type: Date,
+      select: false,
+    },
+
+    // Email verification timestamp
+    emailVerifiedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Last verification email sent timestamp
+    emailVerificationSentAt: {
+      type: Date,
+      select: false,
+    },
+
+    // A different browser verified an account with a pre-set password.
+    passwordSetupRequired: {
+      type: Boolean,
+      select: false,
+    },
+
     // Password reset token hash
     passwordResetTokenHash: {
       type: String,
@@ -67,11 +107,23 @@ const userSchema = new mongoose.Schema(
     toJSON: {
       transform(doc, ret) {
         delete ret.password;
+        delete ret.passwordSetupRequired;
+
+        // Password reset security
         delete ret.passwordResetTokenHash;
         delete ret.passwordResetExpiresAt;
         delete ret.passwordChangedAt;
+
+        // Email verification security
+        delete ret.emailVerificationTokenHash;
+        delete ret.emailVerificationExpiresAt;
+        delete ret.emailVerificationSentAt;
+
+        // Session security
         delete ret.sessionVersion;
+
         delete ret.__v;
+
         return ret;
       },
     },

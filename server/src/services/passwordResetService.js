@@ -33,7 +33,7 @@ const processReset = async (email) => {
       },
     },
     {
-      new: true,
+      returnDocument: "after",
       projection: {
         _id: 1,
         email: 1,
@@ -123,6 +123,7 @@ export const resetPassword = async ({ token, newPassword }) => {
       },
 
       $unset: {
+        passwordSetupRequired: 1,
         passwordResetTokenHash: 1,
         passwordResetExpiresAt: 1,
       },
@@ -132,7 +133,7 @@ export const resetPassword = async ({ token, newPassword }) => {
       },
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
 
       projection: {

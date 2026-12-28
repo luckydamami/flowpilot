@@ -1,5 +1,17 @@
 import rateLimit from "express-rate-limit";
 
+export const verifyEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message:
+      "Too many verification attempts. Please try again after 15 minutes.",
+  },
+});
+
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
 
@@ -69,5 +81,40 @@ export const resetPasswordLimiter = rateLimit({
     success: false,
     message:
       "Too many password reset attempts. Please try again after 15 minutes.",
+  },
+});
+// Resend verification email - IP based limiter
+export const resendVerificationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+
+  max: 5,
+
+  standardHeaders: true,
+
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    message:
+      "Too many verification requests. Please try again after 15 minutes.",
+  },
+});
+
+// Resend verification email - Email based limiter
+export const resendVerificationEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+
+  max: 3,
+
+  keyGenerator: (req) => `resend-verification:${req.body.email}`,
+
+  standardHeaders: true,
+
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    message:
+      "Too many verification requests. Please try again after 15 minutes.",
   },
 });

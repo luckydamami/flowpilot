@@ -35,7 +35,7 @@ function Register() {
 
   const onSubmit = async (data) => {
     try {
-      await dispatch(
+      const response = await dispatch(
         registerUser({
           name: data.name,
           email: data.email,
@@ -43,10 +43,15 @@ function Register() {
         }),
       ).unwrap();
 
-      toast.success("Account created successfully. Please sign in.");
+      toast.success("Account created successfully.");
 
-      navigate(ROUTES.LOGIN, {
+      navigate(ROUTES.VERIFICATION_PENDING, {
         replace: true,
+
+        state: {
+          email: data.email,
+          verificationEmailSent: response.data?.verificationEmailSent ?? false,
+        },
       });
     } catch (error) {
       toast.error(typeof error === "string" ? error : "Registration failed");
@@ -62,7 +67,8 @@ function Register() {
         </h1>
 
         <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-          Get started with FlowPilot and bring your projects and team together.
+          Create your FlowPilot account. We'll send you a verification email to
+          activate your account.
         </p>
       </div>
 

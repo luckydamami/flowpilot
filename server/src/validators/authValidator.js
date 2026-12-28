@@ -26,6 +26,10 @@ export const registerSchema = z.object({
   password: passwordSchema,
 });
 
+export const verifyEmailSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/, "Invalid verification token"),
+});
+
 export const loginSchema = z.object({
   email: z
     .string()
@@ -55,3 +59,8 @@ export const resetPasswordSchema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
+
+// Resend verification email validation
+export const resendVerificationSchema = loginSchema.pick({
+  email: true,
+});

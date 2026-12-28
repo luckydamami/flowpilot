@@ -49,3 +49,22 @@ export const resetPasswordApi = async (data) => {
 
   return response.data;
 };
+
+// Verify Email
+export const verifyEmailApi = async (token) => {
+  const response = await axiosInstance.post(API_ENDPOINTS.AUTH.VERIFY_EMAIL, {
+    token,
+  });
+
+  return response.data;
+};
+
+// Resend Verification Email
+export const resendVerificationApi = async (email) => {
+  const response = await axiosInstance.post(
+    API_ENDPOINTS.AUTH.RESEND_VERIFICATION,
+    { email },
+  );
+
+  return response.data;
+};

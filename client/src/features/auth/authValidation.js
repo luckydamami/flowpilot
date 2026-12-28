@@ -55,3 +55,7 @@ export const resetPasswordSchema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
+// Resend verification email validation
+export const resendVerificationSchema = z.object({
+  email: emailSchema.max(254, "Email address is too long"),
+});

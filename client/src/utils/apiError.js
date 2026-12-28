@@ -39,6 +39,12 @@ export const getApiErrorMessage = (
       case 409:
         return "Conflict detected. Please refresh and try again.";
 
+      case 413:
+        return "Image size must not exceed 5 MB.";
+
+      case 415:
+        return "Only JPG, PNG and WebP images are supported.";
+
       case 422:
         return "Validation failed.";
 

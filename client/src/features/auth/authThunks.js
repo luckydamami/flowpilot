@@ -14,46 +14,53 @@ import { resetTasks } from "../tasks/taskSlice.js";
 import { resetMembers } from "../members/memberSlice.js";
 import { resetComments } from "../comments/commentSlice.js";
 
-// Register user
-export const registerUser = createAsyncThunk(
-  "auth/register",
-  async (data, { rejectWithValue }) => {
-    try {
-      return await registerApi(data);
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error));
-    }
-  },
-);
+async function readSession() {
+  const response = await getMeApi();
+  const user = response.data?.user || response.data || response.user;
+  if (!user || !(user._id || user.id)) {
+    throw new Error("Invalid user response from server.");
+  }
 
-// Login user
-export const loginUser = createAsyncThunk(
-  "auth/login",
-  async (data, { rejectWithValue }) => {
-    try {
-      await loginApi(data);
+  return {
+    _id: user._id || user.id,
+    name: user.name,
+    email: user.email,
+    avatar: user.avatar || "",
+    role: user.role,
+    emailVerificationStatus: user.emailVerificationStatus,
+    emailVerifiedAt: user.emailVerifiedAt ?? null,
+    createdAt: user.createdAt,
+  };
+}
 
-      // Verify authenticated session
-      const response = await getMeApi();
-
-      const user = response.data?.user || response.data || response.user;
-
-      if (!user || !(user._id || user.id)) {
-        throw new Error("Invalid user response from server.");
+// Bind credentials in a per-request closure. RTK copies thunk arguments into
+// meta.arg, so the dispatched thunk itself must receive no arguments.
+function credentialRequest(type, request) {
+  const bind = (credentials) =>
+    createAsyncThunk(type, async (_, { rejectWithValue }) => {
+      try {
+        return await request(credentials);
+      } catch (error) {
+        return rejectWithValue(getApiErrorMessage(error));
       }
+    });
 
-      return {
-        _id: user._id || user.id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        role: user.role,
-      };
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error));
-    }
-  },
-);
+  // Keep the same lifecycle action creators and dispatch(...).unwrap() API.
+  return Object.assign((credentials) => bind(credentials)(), bind());
+}
+
+export const registerUser = credentialRequest("auth/register", registerApi);
+export const loginUser = credentialRequest("auth/login", async (credentials) => {
+  await loginApi(credentials);
+  return readSession();
+});
+
+export const resetWorkspace = () => (dispatch) => {
+  dispatch(resetProjects());
+  dispatch(resetTasks());
+  dispatch(resetMembers());
+  dispatch(resetComments());
+};
 
 // Logout user
 export const logoutUser = createAsyncThunk(
@@ -62,10 +69,7 @@ export const logoutUser = createAsyncThunk(
     try {
       await logoutApi();
 
-      dispatch(resetProjects());
-      dispatch(resetTasks());
-      dispatch(resetMembers());
-      dispatch(resetComments());
+      dispatch(resetWorkspace());
 
       return true;
     } catch (error) {
@@ -80,21 +84,7 @@ export const restoreSession = createAsyncThunk(
 
   async (_, { rejectWithValue }) => {
     try {
-      const response = await getMeApi();
-
-      const user = response.data?.user || response.data || response.user;
-
-      if (!user || !(user._id || user.id)) {
-        throw new Error("Invalid user response from server.");
-      }
-
-      return {
-        _id: user._id || user.id,
-        name: user.name,
-        email: user.email,
-        avatar: user.avatar,
-        role: user.role,
-      };
+      return await readSession();
     } catch (error) {
       // No valid authentication session
       if (error.response?.status === 401) {

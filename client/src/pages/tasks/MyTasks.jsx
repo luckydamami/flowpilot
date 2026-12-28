@@ -496,6 +496,7 @@ function MyTasks() {
           <MyTaskTable
             tasks={paginatedTasks}
             projects={projects}
+            currentUser={user}
             onView={setViewingTask}
             onStatusChange={handleStatusChange}
             canUpdateStatus={canUpdateStatus}
@@ -526,7 +527,14 @@ function MyTasks() {
               .filter((member) => member.projectId === viewingTask.projectId)
               .map((member) => ({
                 _id: member.userId,
-                name: member.name,
+                name:
+                  member.userId === user?._id
+                    ? (user.name ?? member.name)
+                    : member.name,
+                avatar:
+                  member.userId === user?._id
+                    ? (user.avatar ?? "")
+                    : (member.avatar ?? ""),
               }))}
           />
         )}

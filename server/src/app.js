@@ -9,6 +9,7 @@ import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 import ApiError from "./utils/ApiError.js";
 import memberRoutes from "./routes/memberRoutes.js";
 import commentRoutes from "./routes/commentRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
 
 const app = express();
 
@@ -82,6 +83,9 @@ app.get("/api/health", (req, res) => {
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+
+// User profile routes
+app.use("/api/users", userRoutes);
 
 // Project routes
 app.use("/api/projects", projectRoutes);

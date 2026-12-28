@@ -118,3 +118,45 @@ export const resendVerificationEmailLimiter = rateLimit({
       "Too many verification requests. Please try again after 15 minutes.",
   },
 });
+
+// Avatar management rate limiter
+export const avatarLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+
+  max: 10,
+
+  standardHeaders: true,
+
+  legacyHeaders: false,
+
+  keyGenerator: (req) => {
+    return `avatar:${req.user._id}`;
+  },
+
+  message: {
+    success: false,
+    message: "Too many avatar requests. Please try again after 15 minutes.",
+    errors: [],
+  },
+});
+// Change password rate limiter
+export const changePasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+
+  max: 5,
+
+  standardHeaders: true,
+
+  legacyHeaders: false,
+
+  keyGenerator: (req) => {
+    return `change-password:${req.user._id}`;
+  },
+
+  message: {
+    success: false,
+    message:
+      "Too many password change attempts. Please try again after 15 minutes.",
+    errors: [],
+  },
+});

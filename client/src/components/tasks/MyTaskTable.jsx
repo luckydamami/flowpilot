@@ -1,6 +1,7 @@
 import { Link, generatePath } from "react-router-dom";
 import { Eye, CalendarDays, ListTodo, FolderKanban } from "lucide-react";
 
+import Avatar from "../ui/Avatar.jsx";
 import Badge from "../ui/Badge.jsx";
 import Select from "../ui/Select.jsx";
 
@@ -13,12 +14,30 @@ import {
 
 import { formatTaskDate, isTaskOverdue } from "../../utils/taskUtils.js";
 
-function TaskIdentity({ task }) {
+// Task Identity
+function TaskIdentity({ task, currentUser }) {
+  const assignedToId =
+    typeof task.assignedTo === "object"
+      ? task.assignedTo?._id || task.assignedTo?.id
+      : task.assignedTo;
+
+  const isAssignedToMe = currentUser?._id && assignedToId === currentUser._id;
+
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
-        <ListTodo size={20} />
-      </div>
+      {isAssignedToMe ? (
+        <div className="shrink-0">
+          <Avatar
+            src={currentUser.avatar}
+            name={currentUser.name || "FlowPilot User"}
+            size="md"
+          />
+        </div>
+      ) : (
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
+          <ListTodo size={20} aria-hidden="true" />
+        </div>
+      )}
 
       <div className="min-w-0">
         <p className="wrap-anywhere font-semibold text-text-primary">
@@ -33,6 +52,7 @@ function TaskIdentity({ task }) {
   );
 }
 
+// Project Link
 function ProjectLink({ project }) {
   if (!project) {
     return (
@@ -47,12 +67,14 @@ function ProjectLink({ project }) {
       })}
       className="flex items-center gap-2 text-sm font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring"
     >
-      <FolderKanban size={16} className="shrink-0" />
+      <FolderKanban size={16} className="shrink-0" aria-hidden="true" />
+
       <span className="wrap-anywhere">{project.name}</span>
     </Link>
   );
 }
 
+// Task Status
 function TaskStatus({ task, canUpdateStatus, onStatusChange }) {
   return (
     <Select
@@ -70,6 +92,7 @@ function TaskStatus({ task, canUpdateStatus, onStatusChange }) {
   );
 }
 
+// Task Priority
 function TaskPriority({ task }) {
   return (
     <Badge variant={TASK_PRIORITY_VARIANTS[task.priority] || "default"} dot>
@@ -78,6 +101,7 @@ function TaskPriority({ task }) {
   );
 }
 
+// Task Due Date
 function TaskDueDate({ task }) {
   const overdue = isTaskOverdue(task);
 
@@ -88,7 +112,7 @@ function TaskDueDate({ task }) {
           overdue ? "text-danger-text" : "text-text-secondary"
         }`}
       >
-        <CalendarDays size={15} />
+        <CalendarDays size={15} aria-hidden="true" />
         {formatTaskDate(task.dueDate)}
       </div>
 
@@ -99,6 +123,7 @@ function TaskDueDate({ task }) {
   );
 }
 
+// View Task Button
 function ViewButton({ task, onView }) {
   return (
     <button
@@ -108,7 +133,7 @@ function ViewButton({ task, onView }) {
       onClick={() => onView(task)}
       className="rounded-lg p-2.5 text-text-secondary motion-safe:transition-colors hover:bg-primary/10 hover:text-primary-text focus-visible:outline-2 focus-visible:outline-focus-ring"
     >
-      <Eye size={19} />
+      <Eye size={19} aria-hidden="true" />
     </button>
   );
 }
@@ -116,10 +141,18 @@ function ViewButton({ task, onView }) {
 function MyTaskTable({
   tasks = [],
   projects = [],
+  currentUser = null,
   onView,
   onStatusChange,
   canUpdateStatus,
 }) {
+  // Project lookup for desktop and mobile
+  const projectsById = new Map(
+    projects
+      .filter((project) => project?._id)
+      .map((project) => [project._id, project]),
+  );
+
   const statusProps = {
     canUpdateStatus,
     onStatusChange,
@@ -153,9 +186,7 @@ function MyTaskTable({
 
           <tbody className="divide-y divide-border">
             {tasks.map((task) => {
-              const project = projects.find(
-                (item) => item._id === task.projectId,
-              );
+              const project = projectsById.get(task.projectId);
 
               return (
                 <tr
@@ -163,7 +194,7 @@ function MyTaskTable({
                   className="motion-safe:transition-colors motion-safe:duration-200 hover:bg-background"
                 >
                   <td className="px-4 py-4">
-                    <TaskIdentity task={task} />
+                    <TaskIdentity task={task} currentUser={currentUser} />
                   </td>
 
                   <td className="px-4 py-4">
@@ -195,14 +226,14 @@ function MyTaskTable({
       {/* Mobile Task Cards */}
       <div className="space-y-3 md:hidden">
         {tasks.map((task) => {
-          const project = projects.find((item) => item._id === task.projectId);
+          const project = projectsById.get(task.projectId);
 
           return (
             <article
               key={task._id}
               className="space-y-4 rounded-2xl border border-border bg-surface p-4"
             >
-              <TaskIdentity task={task} />
+              <TaskIdentity task={task} currentUser={currentUser} />
 
               <ProjectLink project={project} />
 

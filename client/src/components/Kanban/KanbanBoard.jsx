@@ -47,7 +47,8 @@ const columnName = (id) =>
   KANBAN_COLUMNS.find((column) => column.id === id)?.title ?? "a column";
 
 const announcements = {
-  onDragStart: ({ active }) => `Picked up ${active.data.current?.title || "task"}.`,
+  onDragStart: ({ active }) =>
+    `Picked up ${active.data.current?.title || "task"}.`,
   onDragOver: ({ over }) =>
     over ? `Over ${columnName(over.id)}.` : "Outside a column.",
   onDragEnd: ({ active, over }) =>
@@ -423,6 +424,7 @@ function KanbanBoard({ projectId }) {
             projectMembers={projectMembers.map((member) => ({
               _id: member.userId,
               name: member.name,
+              avatar: member.avatar ?? "",
             }))}
           />
         )}

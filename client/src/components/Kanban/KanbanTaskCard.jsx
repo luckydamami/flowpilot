@@ -9,7 +9,7 @@ import {
   ArrowRightLeft,
 } from "lucide-react";
 
-import { getInitials } from "../../utils/getInitials.js";
+import Avatar from "../ui/Avatar.jsx";
 import Badge from "../ui/Badge.jsx";
 import Select from "../ui/Select.jsx";
 
@@ -102,8 +102,13 @@ export function TaskCardContent({
           <div className="flex min-w-0 items-center gap-2.5">
             {assignee ? (
               <>
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary-text">
-                  {getInitials(assignee.name)}
+                <div className="shrink-0">
+                  <Avatar
+                    src={assignee.avatar}
+                    name={assignee.name || "Unknown user"}
+                    size="sm"
+                    decorative
+                  />
                 </div>
 
                 <div className="min-w-0">

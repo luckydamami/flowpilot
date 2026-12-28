@@ -6,15 +6,15 @@ import {
   CalendarDays,
 } from "lucide-react";
 
-import { getInitials } from "../../utils/getInitials.js";
+import Avatar from "../ui/Avatar.jsx";
 import Badge from "../ui/Badge.jsx";
 
 import { MEMBER_ROLE_VARIANTS } from "../../constants/memberConstants.js";
 
-const avatarStyles = {
-  owner: "bg-purple-text/10 text-purple-text",
-  manager: "bg-primary/10 text-primary-text",
-  member: "bg-secondary/10 text-secondary-text",
+const avatarVariants = {
+  owner: "primary",
+  manager: "secondary",
+  member: "neutral",
 };
 
 const formatDate = (date) =>
@@ -25,30 +25,48 @@ const formatDate = (date) =>
         year: "numeric",
       })
     : "Not available";
-
 function MemberIdentity({ member, currentUserId }) {
+  const isCurrentUser =
+    Boolean(currentUserId) && member.userId === currentUserId;
+
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <div
-        className={`flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-          avatarStyles[member.role] || avatarStyles.member
-        }`}
-      >
-        {getInitials(member.name)}
-      </div>
+      {/* Member Avatar */}
+      <Avatar
+        src={member.avatar}
+        name={member.name}
+        size="md"
+        variant={avatarVariants[member.role] || "neutral"}
+        showRing={isCurrentUser}
+        decorative
+        className="
+          motion-safe:transition-transform
+          motion-safe:duration-200
+          motion-safe:hover:scale-105
+        "
+      />
 
+      {/* Member Information */}
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="wrap-anywhere font-semibold text-text-primary">
+          <p
+            className="
+              wrap-anywhere font-semibold
+              text-text-primary
+            "
+          >
             {member.name}
           </p>
 
-          {member.userId === currentUserId && (
-            <Badge variant="accent">You</Badge>
-          )}
+          {isCurrentUser && <Badge variant="accent">You</Badge>}
         </div>
 
-        <p className="mt-1 break-all text-xs text-text-secondary">
+        <p
+          className="
+            mt-1 break-all text-xs
+            text-text-secondary
+          "
+        >
           {member.email}
         </p>
       </div>

@@ -44,7 +44,8 @@ function Modal({
         fixed inset-0 m-auto
         w-[calc(100%-2rem)]
         ${sizes[size] || sizes.md}
-        max-h-[90dvh] overflow-y-auto
+        max-h-[90dvh] overflow-y-auto overscroll-contain
+        ${footer ? "[@media(min-height:36rem)]:open:flex flex-col" : ""}
         rounded-2xl border border-border
         bg-surface p-0 text-text-primary
         shadow-2xl
@@ -53,7 +54,10 @@ function Modal({
       `}
     >
       {/* Modal Header */}
-      <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border bg-surface px-5 py-4 sm:px-6">
+      <div
+        className={`flex shrink-0 items-start justify-between gap-4 border-b border-border bg-surface px-5 py-4 sm:px-6
+          ${footer ? "" : "sticky top-0 z-10"}`}
+      >
         <div className="min-w-0 wrap-anywhere">
           <h2 id={titleId} className="text-lg font-bold tracking-tight">
             {title}
@@ -76,12 +80,14 @@ function Modal({
         </button>
       </div>
 
-      {/* Modal Body */}
-      <div className="p-5 sm:p-6">{children}</div>
+      {/* Short screens scroll the whole dialog so actions never cover fields. */}
+      <div className={`min-w-0 p-5 sm:p-6 ${footer ? "overflow-y-auto" : ""}`}>
+        {children}
+      </div>
 
       {/* Optional Footer */}
       {footer && (
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface px-5 py-4 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border bg-surface px-5 py-4 sm:px-6">
           {footer}
         </div>
       )}

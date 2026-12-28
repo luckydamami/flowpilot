@@ -10,6 +10,7 @@ function Breadcrumbs() {
     [ROUTES.DASHBOARD]: "Dashboard",
     [ROUTES.PROJECTS]: "Projects",
     [ROUTES.MY_TASKS]: "My Tasks",
+    [ROUTES.PROFILE]: "My Profile",
   };
 
   const isProjectDetails = pathname.startsWith("/projects/");
@@ -40,7 +41,10 @@ function Breadcrumbs() {
         </>
       )}
 
-      <span aria-current="page" className="truncate font-medium text-text-primary">
+      <span
+        aria-current="page"
+        className="truncate font-medium text-text-primary"
+      >
         {currentPage}
       </span>
     </nav>

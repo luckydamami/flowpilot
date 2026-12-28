@@ -97,10 +97,17 @@ function useKanban(projectId) {
       membersRequest.abort();
     };
   }, [dispatch, projectId, requestKey]);
-  // Project members
-  const projectMembers = allMembers.filter(
-    (member) => member.projectId === projectId,
-  );
+  const projectMembers = allMembers
+    .filter((member) => member.projectId === projectId)
+    .map((member) =>
+      user?._id && member.userId === user._id
+        ? {
+            ...member,
+            name: user.name ?? member.name,
+            avatar: user.avatar ?? "",
+          }
+        : member,
+    );
 
   // Current user's role
   const currentRole = projectMembers.find(

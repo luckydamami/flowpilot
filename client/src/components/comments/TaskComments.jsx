@@ -277,6 +277,7 @@ function TaskComments({ projectId, taskId }) {
               canDelete={canDelete(comment)}
               onEdit={handleEdit}
               onDelete={handleDelete}
+              currentUser={user}
             />
           ))}
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import AssigneePreview from "./AssigneePreview.jsx";
 import {
   AlertCircle,
   Archive,
@@ -779,6 +780,10 @@ function ProjectTasks({ projectId }) {
             ))}
           </Select>
 
+          <AssigneePreview
+            members={assignableMembers}
+            assigneeId={assigneeId}
+          />
           <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
             <Button
               variant="outline"

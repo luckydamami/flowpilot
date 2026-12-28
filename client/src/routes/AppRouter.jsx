@@ -22,6 +22,11 @@ const ProjectDetails = lazy(
 const MyTasks = lazy(() => import("../pages/tasks/MyTasks.jsx"));
 const ForgotPassword = lazy(() => import("../pages/auth/ForgotPassword.jsx"));
 const ResetPassword = lazy(() => import("../pages/auth/ResetPassword.jsx"));
+const VerificationPending = lazy(
+  () => import("../pages/auth/VerificationPending.jsx"),
+);
+
+const VerifyEmail = lazy(() => import("../pages/auth/VerifyEmail.jsx"));
 
 function AppRouter() {
   const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
@@ -49,13 +54,19 @@ function AppRouter() {
           <Route path={ROUTES.REGISTER} element={<Register />} />
 
           <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPassword />} />
+          <Route
+            path={ROUTES.VERIFICATION_PENDING}
+            element={<VerificationPending />}
+          />
         </Route>
       </Route>
 
-      {/* Password Reset Route */}
+      {/* Password Reset & Email Verification Routes */}
 
       <Route element={<AuthLayout />}>
         <Route path={ROUTES.RESET_PASSWORD} element={<ResetPassword />} />
+
+        <Route path={ROUTES.VERIFY_EMAIL} element={<VerifyEmail />} />
       </Route>
 
       {/* Protected Routes */}

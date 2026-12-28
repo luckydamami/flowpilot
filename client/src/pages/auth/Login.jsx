@@ -1,8 +1,9 @@
 import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useDispatch, useSelector } from "react-redux";
-import { Mail, ArrowRight } from "lucide-react";
+import { Mail, ArrowRight, MailWarning } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { loginUser } from "../../features/auth/authThunks.js";
@@ -16,6 +17,7 @@ import PasswordInput from "../../components/ui/PasswordInput.jsx";
 function Login() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [pendingEmail, setPendingEmail] = useState("");
 
   const loading = useSelector((state) => state.auth.loading);
 
@@ -32,6 +34,8 @@ function Login() {
   });
 
   const onSubmit = async (data) => {
+    setPendingEmail("");
+
     try {
       await dispatch(
         loginUser({
@@ -46,6 +50,11 @@ function Login() {
         replace: true,
       });
     } catch (error) {
+      if (error === "Please verify your email before logging in.") {
+        setPendingEmail(data.email);
+        return;
+      }
+
       toast.error(typeof error === "string" ? error : "Login failed");
     }
   };
@@ -63,6 +72,45 @@ function Login() {
           projects.
         </p>
       </div>
+
+      {pendingEmail && (
+        <div
+          role="alert"
+          className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4"
+        >
+          <div className="flex items-start gap-3">
+            <MailWarning
+              size={22}
+              aria-hidden="true"
+              className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-400"
+            />
+
+            <div className="min-w-0 space-y-2">
+              <h2 className="text-sm font-bold text-text-primary">
+                Email verification required
+              </h2>
+
+              <p className="text-sm leading-relaxed text-text-secondary">
+                Please verify your email address before signing in. Check your
+                inbox for the verification link.
+              </p>
+
+              <p className="break-all text-sm font-semibold text-text-primary">
+                {pendingEmail}
+              </p>
+
+              <Link
+                to={ROUTES.VERIFICATION_PENDING}
+                state={{ email: pendingEmail }}
+                className="inline-flex items-center gap-1 rounded-md text-sm font-bold text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring"
+              >
+                Verification options
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Login Form */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>

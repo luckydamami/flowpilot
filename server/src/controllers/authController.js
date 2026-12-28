@@ -3,10 +3,22 @@ import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 
 import generateToken, { getCookieOptions } from "../utils/generateToken.js";
+import { VERIFICATION_TTL_MS } from "../utils/emailVerificationToken.js";
+import {
+  requireVerifiedEmail,
+  sendVerificationEmail,
+  requestVerificationResend,
+  verifyEmail as verifyEmailService,
+} from "../services/emailVerificationService.js";
 import {
   requestPasswordReset,
   resetPassword as resetPasswordService,
 } from "../services/passwordResetService.js";
+
+const registrationCookie =
+  process.env.NODE_ENV === "production"
+    ? "__Host-flowpilot-registration"
+    : "flowpilot-registration";
 
 // ========================================
 // REGISTER USER
@@ -26,20 +38,58 @@ export const register = asyncHandler(async (req, res) => {
     name,
     email,
     password,
+    emailVerificationStatus: "pending",
   });
-  generateToken(res, user._id, user.sessionVersion);
+  const delivery = await sendVerificationEmail(user._id);
+  const verificationEmailSent = Boolean(delivery);
+  if (delivery) {
+    res.cookie(registrationCookie, delivery.registrationProof, {
+      ...getCookieOptions(),
+      maxAge: VERIFICATION_TTL_MS,
+    });
+  }
   res.status(201).json({
     success: true,
-    message: "User registered successfully",
+    message: verificationEmailSent
+      ? "Account created. Please check your email to verify your account."
+      : "Account created, but the verification email could not be sent.",
 
     data: {
+      verificationEmailSent,
       user: {
         _id: user._id,
         name: user.name,
         email: user.email,
         avatar: user.avatar,
+        emailVerificationStatus: user.emailVerificationStatus,
         createdAt: user.createdAt,
       },
+    },
+  });
+});
+
+// ========================================
+// VERIFY EMAIL
+// POST /api/auth/verify-email
+// ========================================
+
+export const verifyEmail = asyncHandler(async (req, res) => {
+  const { passwordSetupRequired } = await verifyEmailService(
+    req.body.token,
+    req.cookies[registrationCookie],
+  );
+
+  if (!passwordSetupRequired) {
+    res.clearCookie(registrationCookie, getCookieOptions());
+  }
+
+  res.status(200).json({
+    success: true,
+    message: passwordSetupRequired
+      ? "Email verified. Use Forgot Password to set your password before signing in."
+      : "Email verified. Please sign in.",
+    data: {
+      passwordSetupRequired,
     },
   });
 });
@@ -54,7 +104,7 @@ export const login = asyncHandler(async (req, res) => {
 
   const user = await User.findOne({
     email,
-  }).select("+password +sessionVersion");
+  }).select("+password +sessionVersion +passwordSetupRequired");
 
   if (!user || !user.isActive) {
     throw new ApiError(401, "Invalid email or password");
@@ -62,10 +112,11 @@ export const login = asyncHandler(async (req, res) => {
 
   const isPasswordCorrect = await user.comparePassword(password);
 
-  if (!isPasswordCorrect) {
+  if (!isPasswordCorrect || user.passwordSetupRequired) {
     throw new ApiError(401, "Invalid email or password");
   }
 
+  requireVerifiedEmail(user);
   generateToken(res, user._id, user.sessionVersion);
 
   res.status(200).json({
@@ -155,5 +206,21 @@ export const resetPassword = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     message: "Password reset successfully. Please login again.",
+  });
+});
+
+// ========================================
+// RESEND VERIFICATION EMAIL
+// POST /api/auth/resend-verification
+// ========================================
+
+export const resendVerificationEmail = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+
+  const message = requestVerificationResend(email);
+
+  res.status(202).json({
+    success: true,
+    message,
   });
 });

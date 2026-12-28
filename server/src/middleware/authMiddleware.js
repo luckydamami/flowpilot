@@ -6,6 +6,8 @@ import asyncHandler from "../utils/asyncHandler.js";
 
 import { getCookieOptions } from "../utils/generateToken.js";
 
+import { requireVerifiedEmail } from "../services/emailVerificationService.js";
+
 export const protect = asyncHandler(async (req, res, next) => {
   const token = req.cookies.token;
 
@@ -25,14 +27,18 @@ export const protect = asyncHandler(async (req, res, next) => {
   }
 
   // Find authenticated user
-  const user = await User.findById(decoded.userId).select("+sessionVersion");
+  const user = await User.findById(decoded.userId).select(
+    "+sessionVersion +passwordSetupRequired",
+  );
 
+  // Check account availability
   if (!user || !user.isActive) {
     throw new ApiError(401, "User account is unavailable");
   }
 
   // Verify session version
   const tokenVersion = decoded.sessionVersion ?? 0;
+
   const currentVersion = user.sessionVersion ?? 0;
 
   if (
@@ -44,6 +50,19 @@ export const protect = asyncHandler(async (req, res, next) => {
 
     throw new ApiError(401, "Session expired. Please login again");
   }
+
+  // Prevent access until password setup is complete
+  if (user.passwordSetupRequired) {
+    res.clearCookie("token", getCookieOptions());
+
+    throw new ApiError(
+      401,
+      "Please complete your password setup before signing in.",
+    );
+  }
+
+  // Verify email status
+  requireVerifiedEmail(user);
 
   req.user = user;
 

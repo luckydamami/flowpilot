@@ -2,13 +2,14 @@ import { useState } from "react";
 
 import { Pencil, Trash2, AlertCircle } from "lucide-react";
 
-import { getInitials } from "../../utils/getInitials.js";
+import Avatar from "../ui/Avatar.jsx";
 import Button from "../ui/Button.jsx";
 import Modal from "../ui/Modal.jsx";
 import CommentForm from "./CommentForm.jsx";
 
 export default function CommentItem({
   comment,
+  currentUser,
   canEdit,
   canDelete,
   onEdit,
@@ -19,6 +20,17 @@ export default function CommentItem({
   const [deleteError, setDeleteError] = useState(null);
 
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+
+  const isCurrentUser =
+    currentUser?._id && comment.authorId === currentUser._id;
+
+  const authorName = isCurrentUser
+    ? currentUser.name || "FlowPilot User"
+    : comment.authorName || "Unknown user";
+
+  const authorAvatar = isCurrentUser
+    ? (currentUser.avatar ?? "")
+    : (comment.authorAvatar ?? "");
 
   const saveComment = async ({ content }) => {
     const error = await onEdit(comment, content);
@@ -61,13 +73,12 @@ export default function CommentItem({
       <article className="space-y-4 rounded-2xl border border-border bg-surface p-4 motion-safe:transition-all motion-safe:duration-200 hover:border-primary-text/20 hover:shadow-sm">
         {/* Author */}
         <header className="flex items-start gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary-text">
-            {getInitials(comment.authorName)}
+          <div className="shrink-0">
+            <Avatar src={authorAvatar} name={authorName} size="sm" decorative />
           </div>
-
           <div className="min-w-0 flex-1">
             <p className="break-words text-sm font-semibold text-text-primary">
-              {comment.authorName || "Unknown user"}
+              {authorName}
             </p>
 
             <time

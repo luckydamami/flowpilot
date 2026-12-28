@@ -21,7 +21,7 @@ import Card from "../ui/Card.jsx";
 import Button from "../ui/Button.jsx";
 import Skeleton from "../ui/Skeleton.jsx";
 import EmptyState from "../ui/EmptyState.jsx";
-
+import Avatar from "../ui/Avatar.jsx";
 import {
   TASK_STATUS_VARIANTS,
   TASK_PRIORITY_VARIANTS,
@@ -122,8 +122,26 @@ function TaskDetails({ projectId, taskId, projectMembers = [] }) {
     {
       label: "Assigned To",
       icon: UserRound,
-      value:
-        assignee?.name || (task.assignedTo ? "Unknown user" : "Unassigned"),
+      value: assignee ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="shrink-0">
+            <Avatar
+              src={assignee.avatar}
+              name={assignee.name || "Unknown user"}
+              size="sm"
+              decorative
+            />
+          </div>
+
+          <span className="wrap-anywhere text-sm font-semibold text-text-primary">
+            {assignee.name || "Unknown user"}
+          </span>
+        </div>
+      ) : (
+        <span className="text-sm font-medium text-text-secondary">
+          {task.assignedTo ? "User unavailable" : "Unassigned"}
+        </span>
+      ),
     },
     {
       label: "Due Date",

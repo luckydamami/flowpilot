@@ -1,7 +1,12 @@
-export const getInitials = (name) =>
-  name
-    ?.trim()
+export const getInitials = (name) => {
+  if (typeof name !== "string" || !name.trim()) {
+    return "U";
+  }
+
+  return name
+    .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join("") || "U";
+    .map((word) => Array.from(word)[0].toUpperCase())
+    .join("");
+};

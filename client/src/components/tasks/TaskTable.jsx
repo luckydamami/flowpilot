@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { formatTaskDate, isTaskOverdue } from "../../utils/taskUtils.js";
-import { getInitials } from "../../utils/getInitials.js";
+import Avatar from "../ui/Avatar.jsx";
 import Badge from "../ui/Badge.jsx";
 import Select from "../ui/Select.jsx";
 
@@ -23,7 +23,7 @@ function TaskIdentity({ task }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
-        <ListTodo size={21} />
+        <ListTodo size={21} aria-hidden="true" />
       </div>
 
       <div className="min-w-0">
@@ -67,26 +67,32 @@ function TaskPriority({ task }) {
 }
 
 // Task Assignee
-function TaskAssignee({ assignee }) {
+function TaskAssignee({ assignee, assignedTo }) {
   if (!assignee) {
     return (
       <div className="flex items-center gap-2 text-xs text-text-secondary">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background">
-          <UserRound size={16} />
+          <UserRound size={16} aria-hidden="true" />
         </div>
-        Unassigned
+
+        {assignedTo ? "User unavailable" : "Unassigned"}
       </div>
     );
   }
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary-text">
-        {getInitials(assignee.name)}
+      <div className="shrink-0">
+        <Avatar
+          src={assignee.avatar}
+          name={assignee.name || "Unknown user"}
+          size="sm"
+          decorative
+        />
       </div>
 
       <span className="wrap-anywhere text-sm font-medium text-text-primary">
-        {assignee.name}
+        {assignee.name || "Unknown user"}
       </span>
     </div>
   );
@@ -103,7 +109,7 @@ function TaskDueDate({ task }) {
           isOverdue ? "font-semibold text-danger-text" : "text-text-secondary"
         }`}
       >
-        <CalendarDays size={15} />
+        <CalendarDays size={15} aria-hidden="true" />
         {formatTaskDate(task.dueDate)}
       </div>
 
@@ -138,7 +144,7 @@ function TaskActions({
         onClick={() => onView(task)}
         className={actionClass}
       >
-        <Eye size={18} />
+        <Eye size={18} aria-hidden="true" />
       </button>
 
       <button
@@ -149,7 +155,7 @@ function TaskActions({
         onClick={() => onEdit(task)}
         className={actionClass}
       >
-        <Pencil size={17} />
+        <Pencil size={17} aria-hidden="true" />
       </button>
 
       {onAssign && (
@@ -161,7 +167,7 @@ function TaskActions({
           onClick={() => onAssign(task)}
           className={actionClass}
         >
-          <UserPlus size={18} />
+          <UserPlus size={18} aria-hidden="true" />
         </button>
       )}
 
@@ -173,10 +179,23 @@ function TaskActions({
         onClick={() => onDelete(task)}
         className="rounded-lg p-2.5 text-text-secondary motion-safe:transition-colors motion-safe:duration-200 enabled:hover:bg-danger-bg enabled:hover:text-danger-text focus-visible:outline-2 focus-visible:outline-danger-text disabled:cursor-not-allowed disabled:bg-surface-hover"
       >
-        <Trash2 size={17} />
+        <Trash2 size={17} aria-hidden="true" />
       </button>
     </div>
   );
+}
+
+// Resolve Task Assignee
+function getTaskAssignee(assignedTo, membersById) {
+  if (!assignedTo) return null;
+
+  if (typeof assignedTo === "object") {
+    const member = membersById.get(assignedTo._id || assignedTo.id);
+
+    return member || (assignedTo.name ? assignedTo : null);
+  }
+
+  return membersById.get(assignedTo) || null;
 }
 
 function TaskTable({
@@ -191,6 +210,13 @@ function TaskTable({
   canChangeStatus = () => true,
   readOnly = false,
 }) {
+  // Member lookup for desktop and mobile
+  const membersById = new Map(
+    members
+      .filter((member) => member?._id)
+      .map((member) => [member._id, member]),
+  );
+
   const statusProps = {
     readOnly,
     canChangeStatus,
@@ -234,9 +260,7 @@ function TaskTable({
 
           <tbody className="divide-y divide-border">
             {tasks.map((task) => {
-              const assignee = members.find(
-                (member) => member._id === task.assignedTo,
-              );
+              const assignee = getTaskAssignee(task.assignedTo, membersById);
 
               return (
                 <tr
@@ -256,7 +280,10 @@ function TaskTable({
                   </td>
 
                   <td className="px-4 py-4">
-                    <TaskAssignee assignee={assignee} />
+                    <TaskAssignee
+                      assignee={assignee}
+                      assignedTo={task.assignedTo}
+                    />
                   </td>
 
                   <td className="px-4 py-4">
@@ -276,9 +303,7 @@ function TaskTable({
       {/* Mobile Task Cards */}
       <div className="space-y-3 md:hidden">
         {tasks.map((task) => {
-          const assignee = members.find(
-            (member) => member._id === task.assignedTo,
-          );
+          const assignee = getTaskAssignee(task.assignedTo, membersById);
 
           return (
             <article
@@ -292,7 +317,7 @@ function TaskTable({
                 <TaskDueDate task={task} />
               </div>
 
-              <TaskAssignee assignee={assignee} />
+              <TaskAssignee assignee={assignee} assignedTo={task.assignedTo} />
 
               <TaskStatus task={task} {...statusProps} />
 

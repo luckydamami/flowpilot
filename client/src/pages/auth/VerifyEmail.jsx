@@ -37,12 +37,11 @@ const verificationStates = {
 
   success: {
     icon: CircleCheck,
-    title: "Email verified successfully!",
+    title: "You're ready to sign in!",
     description:
-      "Your email address has been verified. You can now sign in to your FlowPilot account.",
+      "Your email has been successfully verified. You can now sign in to FlowPilot using your registered email address and password.",
     style: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   },
-
   expired: {
     icon: Clock3,
     title: "Verification link expired",
@@ -100,10 +99,10 @@ const verificationStates = {
 
   setup: {
     icon: KeyRound,
-    title: "Email verified successfully!",
+    title: "Set your password",
     description:
-      "For your account security, please request a password reset link to set your password before signing in.",
-    style: "bg-primary/10 text-primary-text",
+      "Your email has been verified. For your account security, you need to set a password before signing in.",
+    style: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
   },
 };
 
@@ -264,10 +263,50 @@ function VerificationContent({ token }) {
 
       {/* Password Setup Required */}
       {status === "setup" && (
-        <Link to={ROUTES.FORGOT_PASSWORD} replace className={primaryLinkStyles}>
-          Set Password
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
+        <div className="space-y-5">
+          <div
+            className="
+        rounded-xl border border-emerald-500/30
+        bg-emerald-500/10 p-4
+      "
+          >
+            <div className="flex items-center gap-2">
+              <CircleCheck
+                size={18}
+                aria-hidden="true"
+                className="shrink-0 text-emerald-600 dark:text-emerald-400"
+              />
+
+              <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                Email verified successfully
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-background p-4">
+            <h3 className="text-sm font-semibold text-text-primary">
+              Complete your account setup
+            </h3>
+
+            <ol className="mt-3 list-inside list-decimal space-y-2 text-sm leading-relaxed text-text-secondary">
+              <li>Click the Set Password button below.</li>
+              <li>Enter your registered email address.</li>
+              <li>Request a password reset link.</li>
+              <li>Open the email and create a new password.</li>
+              <li>Sign in to your FlowPilot account.</li>
+            </ol>
+          </div>
+
+          <Link
+            to={ROUTES.FORGOT_PASSWORD}
+            replace
+            className={primaryLinkStyles}
+          >
+            <KeyRound size={18} aria-hidden="true" />
+            Set Password
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
       )}
 
       {/* Invalid or Expired Verification Link */}
@@ -302,7 +341,7 @@ function VerificationContent({ token }) {
       )}
 
       {/* Back to Login */}
-      {status !== "success" && status !== "loading" && (
+      {!["success", "loading", "setup"].includes(status) && (
         <div className="border-t border-border pt-6 text-center">
           <Link
             to={ROUTES.LOGIN}

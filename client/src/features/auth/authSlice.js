@@ -1,14 +1,18 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, nanoid } from "@reduxjs/toolkit";
+import { addProfileReducers, initialProfileRequests } from "../profile/profileThunks.js";
 
 import {
   registerUser,
   loginUser,
   logoutUser,
   restoreSession,
+  resetWorkspace,
 } from "./authThunks.js";
 
 const initialState = {
   user: null,
+  profile: initialProfileRequests(),
+  sessionId: null,
   isAuthenticated: false,
   loading: false,
   error: null,
@@ -24,14 +28,15 @@ const authSlice = createSlice({
   initialState,
 
   reducers: {
-    setCredentials: (state, action) => {
-      state.user = action.payload;
-      state.isAuthenticated = true;
-      state.loading = false;
-      state.error = null;
-      state.initialized = true;
-      state.initializing = false;
-      state.sessionError = null;
+    setCredentials: {
+      prepare: (user) => ({ payload: user, meta: { sessionId: nanoid() } }),
+      reducer: (_, action) => ({
+        ...initialState,
+        user: action.payload,
+        sessionId: action.meta.sessionId,
+        isAuthenticated: true,
+        initialized: true,
+      }),
     },
 
     clearCredentials: () => ({
@@ -54,6 +59,7 @@ const authSlice = createSlice({
   },
 
   extraReducers: (builder) => {
+    addProfileReducers(builder);
     builder
 
       // REGISTER
@@ -81,6 +87,8 @@ const authSlice = createSlice({
       })
 
       .addCase(loginUser.fulfilled, (state, action) => {
+        state.profile = initialProfileRequests();
+        state.sessionId = action.meta.requestId;
         state.user = action.payload;
         state.isAuthenticated = true;
         state.loading = false;
@@ -90,6 +98,8 @@ const authSlice = createSlice({
       })
 
       .addCase(loginUser.rejected, (state, action) => {
+        state.profile = initialProfileRequests();
+        state.sessionId = null;
         state.user = null;
         state.isAuthenticated = false;
         state.loading = false;
@@ -115,12 +125,16 @@ const authSlice = createSlice({
 
       // SESSION RESTORATION
 
-      .addCase(restoreSession.pending, (state) => {
+      .addCase(restoreSession.pending, (state, action) => {
+        state.sessionId = action.meta.requestId;
+        state.profile = initialProfileRequests();
         state.initializing = true;
         state.sessionError = null;
       })
 
       .addCase(restoreSession.fulfilled, (state, action) => {
+        if (state.sessionId !== action.meta.requestId) return;
+        if (!action.payload) state.sessionId = null;
         state.user = action.payload;
         state.isAuthenticated = Boolean(action.payload);
         state.initialized = true;
@@ -129,6 +143,8 @@ const authSlice = createSlice({
       })
 
       .addCase(restoreSession.rejected, (state, action) => {
+        if (state.sessionId !== action.meta.requestId) return;
+        state.sessionId = null;
         state.user = null;
         state.isAuthenticated = false;
         state.initializing = false;
@@ -146,5 +162,10 @@ export const {
   setAuthError,
   clearAuthError,
 } = authSlice.actions;
+
+export const clearSession = () => (dispatch) => {
+  dispatch(clearCredentials());
+  dispatch(resetWorkspace());
+};
 
 export default authSlice.reducer;

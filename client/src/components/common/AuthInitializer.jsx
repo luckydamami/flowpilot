@@ -4,12 +4,7 @@ import { AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { restoreSession } from "../../features/auth/authThunks.js";
-import { clearCredentials } from "../../features/auth/authSlice.js";
-
-import { resetProjects } from "../../features/projects/projectSlice.js";
-import { resetTasks } from "../../features/tasks/taskSlice.js";
-import { resetMembers } from "../../features/members/memberSlice.js";
-import { resetComments } from "../../features/comments/commentSlice.js";
+import { clearSession } from "../../features/auth/authSlice.js";
 
 import { setupAuthInterceptor } from "../../api/axiosInstance.js";
 
@@ -31,14 +26,10 @@ function AuthInitializer({ children }) {
 
       if (!isAuthenticated) return;
 
-      dispatch(clearCredentials());
-      dispatch(resetProjects());
-      dispatch(resetTasks());
-      dispatch(resetMembers());
-      dispatch(resetComments());
+      dispatch(clearSession());
 
       toast.error("Your session has expired. Please sign in again.");
-    });
+    }, () => store.getState().auth.sessionId);
 
     return cleanup;
   }, [dispatch, store]);

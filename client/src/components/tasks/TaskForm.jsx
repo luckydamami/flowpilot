@@ -1,6 +1,6 @@
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-
+import AssigneePreview from "./AssigneePreview.jsx";
 import { ListTodo, Pencil, Plus, Save, Info } from "lucide-react";
 
 import Input from "../ui/Input.jsx";
@@ -23,6 +23,7 @@ function TaskForm({ task, members = [], onSubmit, onCancel }) {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(taskSchema),
@@ -35,6 +36,11 @@ function TaskForm({ task, members = [], onSubmit, onCancel }) {
       assignedTo: task?.assignedTo || "",
       dueDate: task?.dueDate ? task.dueDate.slice(0, 10) : "",
     },
+  });
+
+  const selectedAssigneeId = useWatch({
+    control,
+    name: "assignedTo",
   });
 
   return (
@@ -108,25 +114,28 @@ function TaskForm({ task, members = [], onSubmit, onCancel }) {
 
       {/* Assignment and Due Date */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Select
-          label="Assign To"
-          error={errors.assignedTo?.message}
-          {...register("assignedTo")}
-        >
-          <option value="">Unassigned</option>
+        <div className="min-w-0">
+          <Select
+            label="Assign To"
+            error={errors.assignedTo?.message}
+            {...register("assignedTo")}
+          >
+            <option value="">Unassigned</option>
 
-          {task?.assignedTo &&
-            !members.some((member) => member._id === task.assignedTo) && (
-              <option value={task.assignedTo}>Keep current assignee</option>
-            )}
+            {task?.assignedTo &&
+              !members.some((member) => member._id === task.assignedTo) && (
+                <option value={task.assignedTo}>Keep current assignee</option>
+              )}
 
-          {members.map((member) => (
-            <option key={member._id} value={member._id}>
-              {member.name}
-            </option>
-          ))}
-        </Select>
+            {members.map((member) => (
+              <option key={member._id} value={member._id}>
+                {member.name}
+              </option>
+            ))}
+          </Select>
 
+          <AssigneePreview members={members} assigneeId={selectedAssigneeId} />
+        </div>
         <Input
           label="Due Date"
           type="date"

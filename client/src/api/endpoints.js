@@ -10,6 +10,12 @@ export const API_ENDPOINTS = {
     RESEND_VERIFICATION: "/auth/resend-verification",
   },
 
+  USERS: {
+    ME: "/users/me",
+    AVATAR: "/users/me/avatar",
+    PASSWORD: "/users/me/password",
+  },
+
   PROJECTS: {
     BASE: "/projects",
 

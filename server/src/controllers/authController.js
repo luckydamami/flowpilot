@@ -165,6 +165,11 @@ export const getCurrentUser = asyncHandler(async (req, res) => {
         name: req.user.name,
         email: req.user.email,
         avatar: req.user.avatar,
+
+        emailVerificationStatus: req.user.emailVerificationStatus,
+
+        emailVerifiedAt: req.user.emailVerifiedAt ?? null,
+
         createdAt: req.user.createdAt,
       },
     },

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import AssigneePreview from "./AssigneePreview.jsx";
 import {
   AlertCircle,
   Archive,
@@ -91,7 +92,17 @@ function ProjectTasks({ projectId }) {
   const [assigneeId, setAssigneeId] = useState("");
 
   // Real project members
-  const [members, setMembers] = useState([]);
+  const [loadedMembers, setMembers] = useState([]);
+
+  const members = loadedMembers.map((member) =>
+    user?._id && member._id === user._id
+      ? {
+          ...member,
+          name: user.name ?? member.name,
+          avatar: user.avatar ?? "",
+        }
+      : member,
+  );
   const [membersLoading, setMembersLoading] = useState(true);
   const [membersError, setMembersError] = useState(null);
 
@@ -154,6 +165,9 @@ function ProjectTasks({ projectId }) {
             member.user?.name ||
             member.name ||
             "Unknown user",
+
+          avatar:
+            member.userId?.avatar ?? member.user?.avatar ?? member.avatar ?? "",
 
           role: member.role,
         }));
@@ -766,6 +780,10 @@ function ProjectTasks({ projectId }) {
             ))}
           </Select>
 
+          <AssigneePreview
+            members={assignableMembers}
+            assigneeId={assigneeId}
+          />
           <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
             <Button
               variant="outline"

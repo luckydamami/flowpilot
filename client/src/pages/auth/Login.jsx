@@ -55,7 +55,20 @@ function Login() {
         return;
       }
 
-      toast.error(typeof error === "string" ? error : "Login failed");
+      if (error === "Invalid email or password") {
+        toast.error(
+          "Invalid email or password. If you recently verified your email and need to set a password, use Forgot Password.",
+          {
+            duration: 6000,
+          },
+        );
+
+        return;
+      }
+
+      toast.error(
+        typeof error === "string" ? error : "Login failed. Please try again.",
+      );
     }
   };
 

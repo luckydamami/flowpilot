@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import User from "../models/User.js";
 import { verificationEmail } from "../templates/verificationEmail.js";
+import { welcomeEmail } from "../templates/welcomeEmail.js";
 import ApiError from "../utils/ApiError.js";
 import {
   createEmailVerificationToken,
@@ -20,6 +21,8 @@ function registrationProof(hash) {
 
 export async function verifyEmail(token, proof) {
   const emailVerificationTokenHash = hashEmailVerificationToken(token);
+
+  // Validate browser registration proof
   const sameBrowser =
     typeof proof === "string" &&
     /^[a-f0-9]{64}$/.test(proof) &&
@@ -28,22 +31,31 @@ export async function verifyEmail(token, proof) {
       Buffer.from(registrationProof(emailVerificationTokenHash), "hex"),
     );
 
-  // Consume the link in the same write that checks eligibility. An inbox
-  // owner on another device must replace the potentially untrusted password.
   const now = new Date();
-  const result = await User.updateOne(
+
+  const passwordSetupRequired = !sameBrowser;
+
+  // Atomically verify account and consume token
+  const user = await User.findOneAndUpdate(
     {
       emailVerificationTokenHash,
-      emailVerificationExpiresAt: { $gt: now },
+
+      emailVerificationExpiresAt: {
+        $gt: now,
+      },
+
       emailVerificationStatus: "pending",
+
       isActive: true,
     },
+
     {
       $set: {
         emailVerificationStatus: "verified",
         emailVerifiedAt: now,
-        passwordSetupRequired: !sameBrowser,
+        passwordSetupRequired,
       },
+
       $unset: {
         emailVerificationTokenHash: 1,
         emailVerificationExpiresAt: 1,
@@ -53,13 +65,44 @@ export async function verifyEmail(token, proof) {
         passwordResetTokenHash: 1,
         passwordResetExpiresAt: 1,
       },
-      $inc: { sessionVersion: 1 },
+
+      $inc: {
+        sessionVersion: 1,
+      },
+    },
+
+    {
+      returnDocument: "after",
+
+      projection: {
+        _id: 1,
+        email: 1,
+      },
+
+      runValidators: true,
     },
   );
-  if (result.modifiedCount !== 1) {
+
+  // Invalid, expired or previously used token
+  if (!user) {
     throw new ApiError(400, "Invalid or expired email verification link.");
   }
-  return { passwordSetupRequired: !sameBrowser };
+
+  // Send welcome email in background
+  void Promise.resolve()
+    .then(() =>
+      sendEmail({
+        to: user.email,
+        ...welcomeEmail(passwordSetupRequired),
+      }),
+    )
+    .catch(() => {
+      console.error("Welcome email delivery failed");
+    });
+
+  return {
+    passwordSetupRequired,
+  };
 }
 
 export function requireVerifiedEmail(user) {

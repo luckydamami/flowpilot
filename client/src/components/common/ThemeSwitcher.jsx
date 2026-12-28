@@ -41,7 +41,7 @@ function ThemeSwitcher() {
                 ${
                   theme === value
                     ? "bg-primary text-white shadow-sm"
-                    : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                    : "text-neutral-text hover:bg-surface-hover hover:text-text-primary"
                 }
               `}
             >

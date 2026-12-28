@@ -3,6 +3,10 @@ import bcrypt from "bcryptjs";
 
 const userSchema = new mongoose.Schema(
   {
+    // ========================================
+    // BASIC PROFILE INFORMATION
+    // ========================================
+
     name: {
       type: String,
       required: true,
@@ -26,74 +30,91 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
+    // ========================================
+    // PROFILE AVATAR
+    // ========================================
+
     avatar: {
       type: String,
       default: "",
     },
+
+    avatarPublicId: {
+      type: String,
+      trim: true,
+      select: false,
+    },
+
+    // ========================================
+    // ACCOUNT STATUS
+    // ========================================
 
     isActive: {
       type: Boolean,
       default: true,
     },
 
-    // Email verification status
+    // ========================================
+    // EMAIL VERIFICATION
+    // ========================================
+
     emailVerificationStatus: {
       type: String,
       enum: ["pending", "verified", "legacy"],
-      // Never backfill old accounts as pending during hydration or save.
+
       default: function () {
         return this?.isNew === false ? undefined : "pending";
       },
     },
 
-    // Email verification token hash
     emailVerificationTokenHash: {
       type: String,
       select: false,
     },
 
-    // Email verification token expiration
     emailVerificationExpiresAt: {
       type: Date,
       select: false,
     },
 
-    // Email verification timestamp
     emailVerifiedAt: {
       type: Date,
       default: null,
     },
 
-    // Last verification email sent timestamp
     emailVerificationSentAt: {
       type: Date,
       select: false,
     },
 
-    // A different browser verified an account with a pre-set password.
     passwordSetupRequired: {
       type: Boolean,
       select: false,
     },
 
-    // Password reset token hash
+    // ========================================
+    // PASSWORD RESET
+    // ========================================
+
     passwordResetTokenHash: {
       type: String,
       select: false,
     },
 
-    // Password reset expiration
     passwordResetExpiresAt: {
       type: Date,
       select: false,
     },
 
-    // Last password change timestamp
     passwordChangedAt: {
       type: Date,
       select: false,
     },
-    // JWT session version
+
+    // ========================================
+    // SESSION SECURITY
+    // ========================================
+
     sessionVersion: {
       type: Number,
       default: 0,
@@ -104,10 +125,14 @@ const userSchema = new mongoose.Schema(
   {
     timestamps: true,
 
+    // Exclude internal fields from JSON responses
     toJSON: {
       transform(doc, ret) {
         delete ret.password;
         delete ret.passwordSetupRequired;
+
+        // Avatar management
+        delete ret.avatarPublicId;
 
         // Password reset security
         delete ret.passwordResetTokenHash;
@@ -130,7 +155,10 @@ const userSchema = new mongoose.Schema(
   },
 );
 
-// Hash password before saving
+// ========================================
+// HASH PASSWORD BEFORE SAVING
+// ========================================
+
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) {
     return;
@@ -143,7 +171,10 @@ userSchema.pre("save", async function () {
   this.password = await bcrypt.hash(this.password, 12);
 });
 
-// Compare entered password with stored hash
+// ========================================
+// COMPARE PASSWORD
+// ========================================
+
 userSchema.methods.comparePassword = async function (enteredPassword) {
   return bcrypt.compare(enteredPassword, this.password);
 };

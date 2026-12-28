@@ -40,8 +40,26 @@ function ProjectMembers({ projectId }) {
       : state.projects.projects.find((item) => item._id === projectId),
   );
 
-  // Project-specific members
-  const members = allMembers.filter((member) => member.projectId === projectId);
+  // Project-specific members with latest user information
+  const members = allMembers
+    .filter((member) => member.projectId === projectId)
+    .map((member) => {
+      const isCurrentUser = Boolean(user?._id) && member.userId === user._id;
+
+      if (!isCurrentUser) {
+        return member;
+      }
+
+      return {
+        ...member,
+
+        name: user.name ?? member.name,
+
+        email: user.email ?? member.email,
+
+        avatar: user.avatar ?? member.avatar,
+      };
+    });
 
   // Current user's project role
   const currentRole = members.find(

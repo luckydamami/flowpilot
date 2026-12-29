@@ -8,6 +8,7 @@ import authRoutes from "./routes/authRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 import ApiError from "./utils/ApiError.js";
 import memberRoutes from "./routes/memberRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 import commentRoutes from "./routes/commentRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 
@@ -99,6 +100,8 @@ app.use("/api/tasks", myTaskRouter);
 // Task comment routes
 app.use("/api/projects/:projectId/tasks/:taskId/comments", commentRoutes);
 
+// Notification routes
+app.use("/api/notifications", notificationRoutes);
 // Invalid route handler
 app.use(notFound);
 

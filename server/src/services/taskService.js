@@ -5,7 +5,9 @@ import Comment from "../models/Comment.js";
 import User from "../models/User.js";
 import Project from "../models/Project.js";
 import ProjectMember from "../models/ProjectMember.js";
+import { createNotificationService } from "./notificationService.js";
 
+import { NOTIFICATION_TYPES } from "../constants/notificationConstants.js";
 import ApiError from "../utils/ApiError.js";
 
 import { TASK_STATUS } from "../constants/taskConstants.js";
@@ -20,6 +22,49 @@ const canManageTasks = (role) => {
 
 const sameId = (firstId, secondId) => {
   return String(firstId) === String(secondId);
+};
+
+// Send task assignment notification
+const notifyTaskAssignment = async (task, actorId, previousAssignee = null) => {
+  const recipientId = task.assignedTo;
+
+  // Skip unassigned tasks
+  if (!recipientId) return;
+
+  // Skip self-notifications
+  if (sameId(recipientId, actorId)) return;
+
+  // Skip unchanged assignments
+  if (previousAssignee && sameId(previousAssignee, recipientId)) {
+    return;
+  }
+
+  const isReassigned = Boolean(previousAssignee);
+
+  try {
+    await createNotificationService({
+      recipientId,
+      actorId,
+
+      type: isReassigned
+        ? NOTIFICATION_TYPES.TASK_REASSIGNED
+        : NOTIFICATION_TYPES.TASK_ASSIGNED,
+
+      title: isReassigned ? "Task Reassigned" : "New Task Assigned",
+
+      message: isReassigned
+        ? `The task "${task.title}" has been reassigned to you.`
+        : `You have been assigned to "${task.title}".`,
+
+      projectId: task.projectId,
+      taskId: task._id,
+    });
+  } catch (error) {
+    console.error("Task assignment notification failed", {
+      taskId: String(task._id),
+      error: error.name,
+    });
+  }
 };
 
 const ensureProjectEditable = (project) => {
@@ -88,7 +133,11 @@ export const ensureProjectAccess = async (projectId, userId) => {
 // 3. VERIFY TASK ASSIGNEE
 // ========================================
 
-export const validateTaskAssignee = async (projectId, userId, assigningRole) => {
+export const validateTaskAssignee = async (
+  projectId,
+  userId,
+  assigningRole,
+) => {
   if (userId === null || userId === undefined) {
     return;
   }
@@ -102,7 +151,10 @@ export const validateTaskAssignee = async (projectId, userId, assigningRole) => 
     throw new ApiError(400, "Assigned user must be a member of this project");
   }
   if (assigningRole === "manager" && membership.role !== "member") {
-    throw new ApiError(403, "Managers can only assign tasks to project members with the member role");
+    throw new ApiError(
+      403,
+      "Managers can only assign tasks to project members with the member role",
+    );
   }
 
   const user = await User.findOne({
@@ -146,7 +198,8 @@ export const createTaskService = async (projectId, userId, taskData) => {
 
     completedAt: status === TASK_STATUS.COMPLETED ? new Date() : null,
   });
-
+  // Notify assigned user
+  await notifyTaskAssignment(task, userId);
   return task.populate([
     {
       path: "assignedTo",
@@ -394,6 +447,9 @@ export const updateTaskService = async (
     }
   }
 
+  // Store previous assignee before updating
+  const previousAssignee = task.assignedTo;
+
   // Update task assignment
 
   if (taskData.assignedTo !== undefined) {
@@ -428,6 +484,10 @@ export const updateTaskService = async (
 
   await task.save();
 
+  // Notify only when assignment changes
+  if (taskData.assignedTo !== undefined) {
+    await notifyTaskAssignment(task, userId, previousAssignee);
+  }
   return task.populate([
     {
       path: "assignedTo",

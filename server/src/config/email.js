@@ -49,12 +49,10 @@ const createEmailTransporter = () => {
       connectionTimeout: 10000,
       greetingTimeout: 10000,
       socketTimeout: 30000,
-
       disableFileAccess: true,
       disableUrlAccess: true,
     });
   }
-
   throw new Error("EMAIL_TRANSPORT must be either stream or smtp");
 };
 

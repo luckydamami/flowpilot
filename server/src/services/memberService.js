@@ -282,8 +282,9 @@ export const removeMemberService = async (
         throw new ApiError(403, "Managers can only remove members");
       }
 
-      // Unassign all tasks belonging to this member
+      removedUserId = member.userId;
 
+      // Unassign all tasks belonging to this member
       const result = await Task.updateMany(
         {
           projectId,

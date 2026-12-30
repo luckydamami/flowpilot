@@ -1,10 +1,15 @@
 import { useState } from "react";
 
+import { Pencil, Trash2, AlertCircle } from "lucide-react";
+
+import Avatar from "../ui/Avatar.jsx";
 import Button from "../ui/Button.jsx";
+import Modal from "../ui/Modal.jsx";
 import CommentForm from "./CommentForm.jsx";
 
 export default function CommentItem({
   comment,
+  currentUser,
   canEdit,
   canDelete,
   onEdit,
@@ -14,28 +19,38 @@ export default function CommentItem({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
 
-  // Save edited comment
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+
+  const isCurrentUser =
+    currentUser?._id && comment.authorId === currentUser._id;
+
+  const authorName = isCurrentUser
+    ? currentUser.name || "FlowPilot User"
+    : comment.authorName || "Unknown user";
+
+  const authorAvatar = isCurrentUser
+    ? (currentUser.avatar ?? "")
+    : (comment.authorAvatar ?? "");
+
   const saveComment = async ({ content }) => {
     const error = await onEdit(comment, content);
 
-    if (error) {
-      return error;
-    }
+    if (error) return error;
 
     setEditing(false);
 
     return null;
   };
 
-  // Delete comment
-  const handleDelete = async () => {
+  const closeDeleteModal = () => {
     if (deleting) return;
 
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this comment?",
-    );
+    setIsDeleteOpen(false);
+    setDeleteError(null);
+  };
 
-    if (!confirmed) return;
+  const handleDelete = async () => {
+    if (deleting || !canDelete) return;
 
     setDeleting(true);
     setDeleteError(null);
@@ -45,6 +60,8 @@ export default function CommentItem({
 
       if (error) {
         setDeleteError(error);
+      } else {
+        setIsDeleteOpen(false);
       }
     } finally {
       setDeleting(false);
@@ -52,60 +69,131 @@ export default function CommentItem({
   };
 
   return (
-    <article className="space-y-2 rounded-lg border border-slate-200 p-4 text-sm">
-      {/* Author and Date */}
-      <header className="flex flex-wrap items-center gap-2">
-        <strong>{comment.authorName}</strong>
-
-        <time className="text-xs text-slate-500" dateTime={comment.createdAt}>
-          {new Date(comment.createdAt).toLocaleString("en-IN")}
-        </time>
-      </header>
-
-      {/* Comment Content / Edit Form */}
-      {editing && canEdit ? (
-        <CommentForm
-          comment={comment}
-          onSubmit={saveComment}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <>
-          <p className="whitespace-pre-wrap break-words">{comment.content}</p>
-
-          <div className="flex items-center gap-2">
-            {canEdit && (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={deleting}
-                onClick={() => setEditing(true)}
-              >
-                Edit
-              </Button>
-            )}
-
-            {canDelete && (
-              <Button
-                size="sm"
-                variant="ghost"
-                loading={deleting}
-                disabled={deleting}
-                onClick={handleDelete}
-              >
-                Delete
-              </Button>
-            )}
+    <>
+      <article className="space-y-4 rounded-2xl border border-border bg-surface p-4 motion-safe:transition-all motion-safe:duration-200 hover:border-primary-text/20 hover:shadow-sm">
+        {/* Author */}
+        <header className="flex items-start gap-3">
+          <div className="shrink-0">
+            <Avatar src={authorAvatar} name={authorName} size="sm" decorative />
           </div>
-        </>
-      )}
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-sm font-semibold text-text-primary">
+              {authorName}
+            </p>
 
-      {/* Delete Error */}
-      {deleteError && (
-        <p role="alert" className="text-sm text-danger">
-          {deleteError}
-        </p>
-      )}
-    </article>
+            <time
+              dateTime={comment.createdAt}
+              className="mt-1 block text-xs text-text-secondary"
+            >
+              {new Date(comment.createdAt).toLocaleString("en-IN")}
+            </time>
+          </div>
+        </header>
+
+        {/* Content */}
+        {editing && canEdit ? (
+          <CommentForm
+            comment={comment}
+            onSubmit={saveComment}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <>
+            <div className="rounded-xl bg-background p-3">
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-primary">
+                {comment.content}
+              </p>
+            </div>
+
+            {(canEdit || canDelete) && (
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+                {canEdit && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={deleting}
+                    onClick={() => setEditing(true)}
+                  >
+                    <Pencil size={15} />
+                    Edit
+                  </Button>
+                )}
+
+                {canDelete && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={deleting}
+                    className="enabled:text-danger-text! enabled:hover:bg-danger-bg!"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setIsDeleteOpen(true);
+                    }}
+                  >
+                    <Trash2 size={15} />
+                    Delete
+                  </Button>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </article>
+
+      {/* Delete Confirmation */}
+      <Modal
+        isOpen={isDeleteOpen && canDelete}
+        onClose={closeDeleteModal}
+        title="Delete Comment"
+        description="This action cannot be undone."
+        size="sm"
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-xl border border-danger-text/20 bg-danger-bg p-4">
+            <Trash2 size={22} className="shrink-0 text-danger-text" />
+
+            <div>
+              <p className="font-semibold text-danger-text">
+                Permanently Delete Comment
+              </p>
+
+              <p className="mt-2 text-sm text-neutral-text">
+                Are you sure you want to delete this comment?
+              </p>
+            </div>
+          </div>
+
+          {deleteError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl bg-danger-bg p-3 text-sm text-danger-text"
+            >
+              <AlertCircle size={17} className="shrink-0" />
+
+              {deleteError}
+            </div>
+          )}
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              variant="outline"
+              disabled={deleting}
+              onClick={closeDeleteModal}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              variant="danger"
+              loading={deleting}
+              disabled={deleting || !canDelete}
+              onClick={handleDelete}
+            >
+              Delete Comment
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </>
   );
 }

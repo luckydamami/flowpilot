@@ -8,9 +8,18 @@ const sizes = {
   xl: "max-w-4xl",
 };
 
-function Modal({ isOpen, onClose, title, children, size = "md" }) {
+function Modal({
+  isOpen,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  size = "md",
+}) {
   const dialogRef = useRef(null);
   const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -26,34 +35,62 @@ function Modal({ isOpen, onClose, title, children, size = "md" }) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
       }}
       className={`
         fixed inset-0 m-auto
-        w-[calc(100%-2rem)] ${sizes[size]}
-        max-h-[90vh] overflow-y-auto
-        rounded-xl bg-white p-0 shadow-xl
-        backdrop:bg-slate-900/50
+        w-[calc(100%-2rem)]
+        ${sizes[size] || sizes.md}
+        max-h-[90dvh] overflow-y-auto overscroll-contain
+        ${footer ? "[@media(min-height:36rem)]:open:flex flex-col" : ""}
+        rounded-2xl border border-border
+        bg-surface p-0 text-text-primary
+        shadow-2xl
+        backdrop:bg-modal-overlay
+        backdrop:backdrop-blur-sm
       `}
     >
-      <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-        <h2 id={titleId} className="text-lg font-semibold">
-          {title}
-        </h2>
+      {/* Modal Header */}
+      <div
+        className={`flex shrink-0 items-start justify-between gap-4 border-b border-border bg-surface px-5 py-4 sm:px-6
+          ${footer ? "" : "sticky top-0 z-10"}`}
+      >
+        <div className="min-w-0 wrap-anywhere">
+          <h2 id={titleId} className="text-lg font-bold tracking-tight">
+            {title}
+          </h2>
+
+          {description && (
+            <p id={descriptionId} className="mt-1 text-sm text-text-secondary">
+              {description}
+            </p>
+          )}
+        </div>
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+          className="shrink-0 rounded-xl p-2 text-text-secondary motion-safe:transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
         >
           <X size={20} />
         </button>
       </div>
 
-      <div className="p-6">{children}</div>
+      {/* Short screens scroll the whole dialog so actions never cover fields. */}
+      <div className={`min-w-0 p-5 sm:p-6 ${footer ? "overflow-y-auto" : ""}`}>
+        {children}
+      </div>
+
+      {/* Optional Footer */}
+      {footer && (
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border bg-surface px-5 py-4 sm:px-6">
+          {footer}
+        </div>
+      )}
     </dialog>
   );
 }

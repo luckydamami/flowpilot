@@ -30,3 +30,41 @@ export const getMeApi = async () => {
 
   return response.data;
 };
+// Forgot Password
+export const forgotPasswordApi = async (data) => {
+  const response = await axiosInstance.post(
+    API_ENDPOINTS.AUTH.FORGOT_PASSWORD,
+    data,
+  );
+
+  return response.data;
+};
+
+// Reset Password
+export const resetPasswordApi = async (data) => {
+  const response = await axiosInstance.post(
+    API_ENDPOINTS.AUTH.RESET_PASSWORD,
+    data,
+  );
+
+  return response.data;
+};
+
+// Verify Email
+export const verifyEmailApi = async (token) => {
+  const response = await axiosInstance.post(API_ENDPOINTS.AUTH.VERIFY_EMAIL, {
+    token,
+  });
+
+  return response.data;
+};
+
+// Resend Verification Email
+export const resendVerificationApi = async (email) => {
+  const response = await axiosInstance.post(
+    API_ENDPOINTS.AUTH.RESEND_VERIFICATION,
+    { email },
+  );
+
+  return response.data;
+};

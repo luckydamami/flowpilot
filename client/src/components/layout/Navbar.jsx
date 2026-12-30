@@ -2,6 +2,7 @@ import { Menu } from "lucide-react";
 
 import Breadcrumbs from "./Breadcrumbs.jsx";
 import UserDropdown from "./UserDropdown.jsx";
+import NotificationMenu from "../notifications/NotificationMenu.jsx";
 
 function Navbar({ isSidebarOpen, onMenuClick }) {
   return (
@@ -46,11 +47,16 @@ function Navbar({ isSidebarOpen, onMenuClick }) {
 
       {/* Right Section */}
       <div className="flex shrink-0 items-center gap-3">
+        {/* Notification Bell */}
+        <NotificationMenu />
+
+        {/* Divider */}
         <div
           aria-hidden="true"
           className="hidden h-8 w-px bg-border sm:block"
         />
 
+        {/* User Profile */}
         <UserDropdown />
       </div>
     </header>

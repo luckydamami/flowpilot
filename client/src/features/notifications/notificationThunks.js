@@ -9,6 +9,11 @@ import {
 
 import { getApiErrorMessage } from "../../utils/apiError.js";
 
+// Keep only the fields rendered by the two notification views.
+function notificationFields({ _id, title, message, type, createdAt, readAt }) {
+  return { _id, title, message, type, createdAt, readAt };
+}
+
 // Fetch notifications
 export const fetchNotifications = createAsyncThunk(
   "notifications/fetchNotifications",
@@ -26,7 +31,7 @@ export const fetchNotifications = createAsyncThunk(
       const { notifications, pagination } = response.data;
 
       return {
-        notifications,
+        notifications: notifications.map(notificationFields),
         pagination,
         status,
       };
@@ -63,12 +68,19 @@ export const markNotificationAsRead = createAsyncThunk(
     try {
       const response = await markNotificationAsReadApi(notificationId, signal);
 
-      return response.data.notification;
+      return notificationFields(response.data.notification);
     } catch (error) {
       return rejectWithValue(
         getApiErrorMessage(error, "Failed to mark notification as read."),
       );
     }
+  },
+  {
+    condition: (id, { getState }) => {
+      const { auth, notifications } = getState();
+      return auth.isAuthenticated && !notifications.markAllLoading &&
+        !notifications.pendingReads[id];
+    },
   },
 );
 
@@ -86,5 +98,12 @@ export const markAllNotificationsAsRead = createAsyncThunk(
         getApiErrorMessage(error, "Failed to mark all notifications as read."),
       );
     }
+  },
+  {
+    condition: (_, { getState }) => {
+      const { auth, notifications } = getState();
+      return auth.isAuthenticated && !notifications.markAllLoading &&
+        Object.keys(notifications.pendingReads).length === 0;
+    },
   },
 );

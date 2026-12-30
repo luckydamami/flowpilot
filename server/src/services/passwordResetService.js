@@ -5,7 +5,7 @@ import {
   hashResetToken,
 } from "../utils/passwordResetToken.js";
 import { passwordChangedEmail } from "../templates/passwordChangedEmail.js";
-
+import { disconnectInvalidatedSessions } from "./socketService.js";
 import { resetPasswordEmail } from "../templates/resetPasswordEmail.js";
 import bcrypt from "bcryptjs";
 import ApiError from "../utils/ApiError.js";
@@ -139,6 +139,7 @@ export const resetPassword = async ({ token, newPassword }) => {
       projection: {
         _id: 1,
         email: 1,
+        sessionVersion: 1,
       },
     },
   );
@@ -147,6 +148,11 @@ export const resetPassword = async ({ token, newPassword }) => {
     throw new ApiError(400, invalidMessage);
   }
 
+  // Disconnect previous socket sessions
+  await disconnectInvalidatedSessions(
+    updatedUser._id,
+    updatedUser.sessionVersion,
+  );
   // Send password change security notification
   const notification = passwordChangedEmail();
 

@@ -1,6 +1,6 @@
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
-
+import { disconnectInvalidatedSessions } from "./socketService.js";
 import { sendEmail } from "./emailService.js";
 
 import { passwordChangedEmail } from "../templates/passwordChangedEmail.js";
@@ -144,6 +144,7 @@ export const changeUserPassword = async (
       projection: {
         _id: 1,
         email: 1,
+        sessionVersion: 1,
       },
     },
   );
@@ -155,6 +156,12 @@ export const changeUserPassword = async (
       "Account details have changed. Please login again.",
     );
   }
+
+  // Disconnect previous socket sessions
+  await disconnectInvalidatedSessions(
+    updatedUser._id,
+    updatedUser.sessionVersion,
+  );
 
   // Send password change security notification
   void Promise.resolve()

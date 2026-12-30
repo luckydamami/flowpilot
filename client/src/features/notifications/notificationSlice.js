@@ -7,34 +7,51 @@ import {
   markAllNotificationsAsRead,
 } from "./notificationThunks.js";
 
-const initialState = {
+const listState = {
   notifications: [],
-  unreadCount: 0,
   pagination: null,
   status: "all",
-
   loading: false,
+  error: null,
+  listRequestId: null,
+  listVersion: 0,
+};
+
+const initialState = {
+  ...listState,
+  history: { ...listState, page: 1 },
+  unreadCount: 0,
   countLoading: false,
   markAllLoading: false,
 
-  error: null,
   countError: null,
   mutationError: null,
 
-  listRequestId: null,
   countRequestId: null,
   markAllRequestId: null,
   pendingReads: {},
 
   refreshVersion: 0,
 };
-const invalidateNotificationRequests = (state) => {
-  state.listRequestId = null;
+
+// The original top-level list belongs to the dropdown.
+const listFor = (state, action) =>
+  action.meta.arg?.view === "history" ? state.history : state;
+
+function refreshList(list) {
+  list.listRequestId = null;
+  list.listVersion += 1;
+  list.notifications = [];
+  list.pagination = null;
+  list.error = null;
+  list.loading = false;
+}
+
+function refreshCount(state) {
   state.countRequestId = null;
-  state.loading = false;
   state.countLoading = false;
   state.refreshVersion += 1;
-};
+}
 
 const notificationSlice = createSlice({
   name: "notifications",
@@ -43,6 +60,17 @@ const notificationSlice = createSlice({
 
   reducers: {
     resetNotifications: () => initialState,
+
+    requestCountRefresh: (state) => {
+      if (!state.countLoading) state.refreshVersion += 1;
+    },
+
+    changeHistoryQuery: (state, { payload }) => {
+      const history = state.history;
+      history.status = payload.status ?? history.status;
+      history.page = payload.page ?? 1;
+      refreshList(history);
+    },
 
     clearNotificationErrors: (state) => {
       state.error = null;
@@ -53,39 +81,57 @@ const notificationSlice = createSlice({
 
   extraReducers: (builder) => {
     builder
+      // Session boundaries also cover account switches without an explicit logout.
+      .addCase("auth/setCredentials", () => initialState)
+      .addCase("auth/clearCredentials", () => initialState)
+      .addCase("auth/login/fulfilled", () => initialState)
+      .addCase("auth/login/rejected", () => initialState)
+      .addCase("auth/restoreSession/pending", () => initialState)
+      .addCase("auth/logout/fulfilled", () => initialState)
 
       // FETCH NOTIFICATIONS
 
       .addCase(fetchNotifications.pending, (state, action) => {
-        state.loading = true;
-        state.error = null;
-        state.listRequestId = action.meta.requestId;
+        const list = listFor(state, action);
+        list.loading = true;
+        list.error = null;
+        list.listRequestId = action.meta.requestId;
       })
 
       .addCase(fetchNotifications.fulfilled, (state, action) => {
-        if (state.listRequestId !== action.meta.requestId) return;
+        const list = listFor(state, action);
+        if (list.listRequestId !== action.meta.requestId) return;
 
         const { notifications, pagination, status } = action.payload;
+        if (action.meta.arg?.view === "history") {
+          const lastPage = Math.max(1, pagination.totalPages);
+          list.page = Math.min(pagination.page, lastPage);
+          if (list.page !== pagination.page) {
+            refreshList(list);
+            return;
+          }
+        }
 
         // Prevent duplicate notifications
-        state.notifications = Array.from(
+        list.notifications = Array.from(
           new Map(notifications.map((item) => [item._id, item])).values(),
         );
 
-        state.pagination = pagination;
-        state.status = status;
-        state.loading = false;
-        state.listRequestId = null;
+        list.pagination = pagination;
+        list.status = status;
+        list.loading = false;
+        list.listRequestId = null;
       })
 
       .addCase(fetchNotifications.rejected, (state, action) => {
-        if (state.listRequestId !== action.meta.requestId) return;
+        const list = listFor(state, action);
+        if (list.listRequestId !== action.meta.requestId) return;
 
-        state.loading = false;
-        state.listRequestId = null;
+        list.loading = false;
+        list.listRequestId = null;
 
         if (!action.meta.aborted) {
-          state.error = action.payload || "Failed to fetch notifications.";
+          list.error = action.payload || "Failed to fetch notifications.";
         }
       })
 
@@ -130,21 +176,27 @@ const notificationSlice = createSlice({
 
         delete state.pendingReads[id];
 
-        const index = state.notifications.findIndex((item) => item._id === id);
+        let wasUnread = false;
+        for (const list of [state, state.history]) {
+          const item = list.notifications.find((entry) => entry._id === id);
+          if (item && !item.readAt) wasUnread = true;
 
-        if (index !== -1) {
-          if (!state.notifications[index].readAt) {
-            state.unreadCount = Math.max(0, state.unreadCount - 1);
-          }
-
-          if (state.status === "unread") {
-            state.notifications.splice(index, 1);
-          } else {
-            state.notifications[index] = action.payload;
+          // A filtered page can gain or lose rows, including off-page rows.
+          if (list.loading || list.status !== "all") {
+            if (
+              list.status === "unread" &&
+              item && list.notifications.length === 1 &&
+              list.page > 1
+            ) {
+              list.page -= 1;
+            }
+            refreshList(list);
+          } else if (item) {
+            item.readAt = action.payload.readAt;
           }
         }
-
-        invalidateNotificationRequests(state);
+        if (wasUnread) state.unreadCount = Math.max(0, state.unreadCount - 1);
+        refreshCount(state);
       })
 
       .addCase(markNotificationAsRead.rejected, (state, action) => {
@@ -174,11 +226,11 @@ const notificationSlice = createSlice({
         state.markAllRequestId = null;
         state.unreadCount = 0;
 
-        if (state.status === "unread") {
-          state.notifications = [];
-        }
-
-        state.refreshVersion += 1;
+        // The bulk endpoint returns a count, not timestamps.
+        if (state.history.status === "unread") state.history.page = 1;
+        refreshList(state);
+        refreshList(state.history);
+        refreshCount(state);
       })
 
       .addCase(markAllNotificationsAsRead.rejected, (state, action) => {
@@ -194,7 +246,11 @@ const notificationSlice = createSlice({
   },
 });
 
-export const { resetNotifications, clearNotificationErrors } =
-  notificationSlice.actions;
+export const {
+  resetNotifications,
+  clearNotificationErrors,
+  changeHistoryQuery,
+  requestCountRefresh,
+} = notificationSlice.actions;
 
 export default notificationSlice.reducer;

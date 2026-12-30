@@ -2,7 +2,12 @@ import mongoose from "mongoose";
 
 import Notification from "../models/Notification.js";
 import ApiError from "../utils/ApiError.js";
-
+import {
+  emitNotificationCreated,
+  emitBulkNotificationsCreated,
+  emitNotificationRead,
+  emitAllNotificationsRead,
+} from "./socketService.js";
 import { NOTIFICATION_TYPES } from "../constants/notificationConstants.js";
 
 // ========================================
@@ -94,7 +99,12 @@ export const createNotificationService = async (data) => {
     return null;
   }
 
-  return Notification.create(notificationData);
+  const notification = await Notification.create(notificationData);
+
+  // Emit real-time notification
+  emitNotificationCreated(notification);
+
+  return notification;
 };
 
 // ========================================
@@ -148,7 +158,12 @@ export const createBulkNotificationsService = async ({
     return [];
   }
 
-  return Notification.insertMany(notifications);
+  const createdNotifications = await Notification.insertMany(notifications);
+
+  // Emit notifications to individual recipients
+  emitBulkNotificationsCreated(createdNotifications);
+
+  return createdNotifications;
 };
 
 // ========================================
@@ -251,13 +266,18 @@ export const markNotificationAsReadService = async (notificationId, userId) => {
     .select("-__v")
     .lean();
 
-  // Preserve original read timestamp
-  if (!notification) {
-    notification = await Notification.findOne(filter)
-      .populate("actorId", "name avatar")
-      .select("-__v")
-      .lean();
+  // Emit only when notification changes to read
+  if (notification) {
+    emitNotificationRead(notification);
+
+    return notification;
   }
+
+  // Preserve original read timestamp
+  notification = await Notification.findOne(filter)
+    .populate("actorId", "name avatar")
+    .select("-__v")
+    .lean();
 
   if (!notification) {
     throw new ApiError(404, "Notification not found");
@@ -284,6 +304,11 @@ export const markAllNotificationsAsReadService = async (userId) => {
       },
     },
   );
+
+  // Emit only when notifications were updated
+  if (result.modifiedCount > 0) {
+    emitAllNotificationsRead(userId, result.modifiedCount);
+  }
 
   return {
     modifiedCount: result.modifiedCount,

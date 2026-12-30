@@ -1,7 +1,7 @@
 import User from "../models/User.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
-
+import { disconnectSocketSession } from "../services/socketService.js";
 import generateToken, { getCookieOptions } from "../utils/generateToken.js";
 import { VERIFICATION_TTL_MS } from "../utils/emailVerificationToken.js";
 import {
@@ -141,7 +141,13 @@ export const login = asyncHandler(async (req, res) => {
 // ========================================
 
 export const logout = asyncHandler(async (req, res) => {
+  const token = req.cookies?.token;
+
+  // Clear authentication cookie
   res.clearCookie("token", getCookieOptions());
+
+  // Disconnect current session sockets
+  disconnectSocketSession(token);
 
   res.status(200).json({
     success: true,

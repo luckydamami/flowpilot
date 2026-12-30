@@ -22,7 +22,7 @@ const client = new URL(process.env.CLIENT_URL || "http://localhost:5173");
 if (production && client.protocol !== "https:") {
   throw new Error("Set CLIENT_URL to the HTTPS frontend origin");
 }
-const clientUrl = client.origin;
+export const clientUrl = client.origin;
 if (process.env.TRUST_PROXY_HOPS) {
   const hops = Number(process.env.TRUST_PROXY_HOPS);
   if (!Number.isSafeInteger(hops) || hops < 0) {

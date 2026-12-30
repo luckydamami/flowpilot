@@ -1,4 +1,7 @@
 import { v2 as cloudinary } from "cloudinary";
+import cookieParser from "cookie-parser";
+
+import { socketAuthMiddleware } from "../middleware/socketAuthMiddleware.js";
 
 // Configure Cloudinary
 const getCloudinary = () => {

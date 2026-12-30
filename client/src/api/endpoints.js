@@ -55,4 +55,13 @@ export const API_ENDPOINTS = {
     BY_ID: (projectId, taskId, commentId) =>
       `/projects/${projectId}/tasks/${taskId}/comments/${commentId}`,
   },
+  NOTIFICATIONS: {
+    BASE: "/notifications",
+
+    UNREAD_COUNT: "/notifications/unread-count",
+
+    MARK_AS_READ: (notificationId) => `/notifications/${notificationId}/read`,
+
+    MARK_ALL_AS_READ: "/notifications/read-all",
+  },
 };

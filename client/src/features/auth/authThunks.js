@@ -13,6 +13,7 @@ import { resetProjects } from "../projects/projectSlice.js";
 import { resetTasks } from "../tasks/taskSlice.js";
 import { resetMembers } from "../members/memberSlice.js";
 import { resetComments } from "../comments/commentSlice.js";
+import { resetNotifications } from "../notifications/notificationSlice.js";
 
 async function readSession() {
   const response = await getMeApi();
@@ -50,16 +51,20 @@ function credentialRequest(type, request) {
 }
 
 export const registerUser = credentialRequest("auth/register", registerApi);
-export const loginUser = credentialRequest("auth/login", async (credentials) => {
-  await loginApi(credentials);
-  return readSession();
-});
+export const loginUser = credentialRequest(
+  "auth/login",
+  async (credentials) => {
+    await loginApi(credentials);
+    return readSession();
+  },
+);
 
 export const resetWorkspace = () => (dispatch) => {
   dispatch(resetProjects());
   dispatch(resetTasks());
   dispatch(resetMembers());
   dispatch(resetComments());
+  dispatch(resetNotifications());
 };
 
 // Logout user

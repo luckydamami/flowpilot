@@ -137,26 +137,18 @@ async function issueVerification(identity, isRegistration) {
 
   const now = new Date();
 
-  // Atomically check eligibility and reserve cooldown
+  // Both kinds of resend share the same atomic cooldown.
+  const eligible = {
+    ...identity,
+    isActive: true,
+    $or: [
+      { emailVerificationSentAt: null },
+      { emailVerificationSentAt: { $lte: new Date(now.getTime() - COOLDOWN_MS) } },
+    ],
+  };
+
   const previous = await User.findOneAndUpdate(
-    {
-      ...identity,
-
-      isActive: true,
-
-      emailVerificationStatus: "pending",
-
-      $or: [
-        {
-          emailVerificationSentAt: null,
-        },
-        {
-          emailVerificationSentAt: {
-            $lte: new Date(now.getTime() - COOLDOWN_MS),
-          },
-        },
-      ],
-    },
+    { ...eligible, emailVerificationStatus: "pending" },
 
     {
       $set: {
@@ -172,7 +164,28 @@ async function issueVerification(identity, isRegistration) {
   ).select("email emailVerificationTokenHash emailVerificationExpiresAt");
 
   if (!previous) {
-    return false;
+    if (isRegistration) return false;
+
+    // A verified inbox may still need password setup. Resend instructions
+    // without reopening verification or replacing an existing reset link.
+    const setup = await User.findOneAndUpdate(
+      {
+        ...eligible,
+        emailVerificationStatus: "verified",
+        passwordSetupRequired: true,
+      },
+      { $set: { emailVerificationSentAt: now } },
+      { returnDocument: "before" },
+    ).select("email");
+
+    if (!setup) return false;
+
+    await sendEmail({
+      to: setup.email,
+      ...welcomeEmail(true),
+      subject: "Finish setting up your FlowPilot password",
+    });
+    return true;
   }
 
   try {
@@ -252,5 +265,5 @@ export function requestVerificationResend(email) {
   });
 
   // Generic response to prevent account enumeration
-  return "If the account is eligible, a verification email will be sent.";
+  return "If account setup is incomplete, check your inbox for the next step.";
 }

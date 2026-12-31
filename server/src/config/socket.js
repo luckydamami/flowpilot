@@ -27,7 +27,20 @@ export const initializeSocket = (httpServer, clientUrl) => {
     allowRequest: (req, callback) => {
       const origin = req.headers.origin;
 
-      callback(null, origin === clientUrl);
+      const requestUrl = new URL(req.url, "http://localhost");
+
+      const isPolling = requestUrl.searchParams.get("transport") === "polling";
+
+      const trustedOrigin = origin === clientUrl;
+
+      const sameOriginPolling =
+        !origin &&
+        req.method === "GET" &&
+        isPolling &&
+        req.headers["sec-fetch-site"] === "same-origin" &&
+        req.headers["x-flowpilot-client"] === "web";
+
+      callback(null, trustedOrigin || sameOriginPolling);
     },
 
     transports: ["polling", "websocket"],

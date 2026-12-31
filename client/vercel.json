@@ -5,6 +5,10 @@
       "destination": "https://task-management-system-ls75.onrender.com/api/:path*"
     },
     {
+      "source": "/socket.io/:path*",
+      "destination": "https://task-management-system-ls75.onrender.com/socket.io/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

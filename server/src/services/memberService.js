@@ -3,12 +3,55 @@ import mongoose from "mongoose";
 import Project from "../models/Project.js";
 import ProjectMember from "../models/ProjectMember.js";
 import User from "../models/User.js";
+import { createNotificationService } from "./notificationService.js";
+
+import { NOTIFICATION_TYPES } from "../constants/notificationConstants.js";
 import Task from "../models/Task.js";
 
 import ApiError from "../utils/ApiError.js";
 
 import { ROLES } from "../constants/roles.js";
 
+// Project membership notification helper
+const notifyProjectMember = async ({
+  recipientId,
+  actorId,
+  projectId,
+  type,
+  title,
+  message,
+}) => {
+  try {
+    await createNotificationService({
+      recipientId,
+      actorId,
+      projectId,
+      type,
+      title,
+      message,
+    });
+  } catch (error) {
+    console.error("Project member notification failed", {
+      projectId: String(projectId),
+      error: error.name,
+    });
+  }
+};
+
+// Notify newly added project member
+const notifyMemberAdded = async (recipientId, currentUserId, project, role) => {
+  await notifyProjectMember({
+    recipientId,
+    actorId: currentUserId,
+    projectId: project._id,
+
+    type: NOTIFICATION_TYPES.PROJECT_MEMBER_ADDED,
+
+    title: "Added to Project",
+
+    message: `You have been added to "${project.name}" as a ${role}.`,
+  });
+};
 // ========================================
 // 1. VERIFY PROJECT ACCESS
 // ========================================
@@ -113,20 +156,48 @@ export const addMemberService = async (
   }
 
   if (memberData.name !== undefined) {
-    return mongoose.connection.transaction(async (session) => {
-      if (await User.exists({ email }).session(session)) {
-        throw new ApiError(409, "Email already registered. Select the existing user.");
-      }
-      const user = new User({ name: memberData.name, email, password: memberData.password });
-      await user.save({ session });
-      const member = new ProjectMember({ projectId, userId: user._id, role: newRole });
-      await member.save({ session });
-      return member.populate({
-        path: "userId",
-        select: "name email avatar isActive",
-        options: { session },
-      });
-    });
+    const createdMember = await mongoose.connection.transaction(
+      async (session) => {
+        if (await User.exists({ email }).session(session)) {
+          throw new ApiError(
+            409,
+            "Email already registered. Select the existing user.",
+          );
+        }
+
+        const user = new User({
+          name: memberData.name,
+          email,
+          password: memberData.password,
+        });
+
+        await user.save({ session });
+
+        const member = new ProjectMember({
+          projectId,
+          userId: user._id,
+          role: newRole,
+        });
+
+        await member.save({ session });
+
+        return member.populate({
+          path: "userId",
+          select: "name email avatar isActive",
+          options: { session },
+        });
+      },
+    );
+
+    // Send notification after transaction commits
+    await notifyMemberAdded(
+      createdMember.userId._id,
+      currentUserId,
+      project,
+      newRole,
+    );
+
+    return createdMember;
   }
 
   const user = await User.findOne({
@@ -157,6 +228,9 @@ export const addMemberService = async (
     role: newRole,
   });
 
+  // Notify newly added member
+  await notifyMemberAdded(user._id, currentUserId, project, newRole);
+
   return member.populate("userId", "name email avatar isActive");
 };
 
@@ -180,6 +254,7 @@ export const removeMemberService = async (
   const session = await mongoose.startSession();
 
   let unassignedTasks = 0;
+  let removedUserId = null;
 
   try {
     await session.withTransaction(async () => {
@@ -207,8 +282,9 @@ export const removeMemberService = async (
         throw new ApiError(403, "Managers can only remove members");
       }
 
-      // Unassign all tasks belonging to this member
+      removedUserId = member.userId;
 
+      // Unassign all tasks belonging to this member
       const result = await Task.updateMany(
         {
           projectId,
@@ -238,6 +314,20 @@ export const removeMemberService = async (
       );
     });
 
+    // Notify removed member after transaction commits
+    if (removedUserId) {
+      await notifyProjectMember({
+        recipientId: removedUserId,
+        actorId: currentUserId,
+        projectId,
+
+        type: NOTIFICATION_TYPES.PROJECT_MEMBER_REMOVED,
+
+        title: "Removed from Project",
+
+        message: `You have been removed from "${project.name}".`,
+      });
+    }
     return {
       memberId,
       unassignedTasks,
@@ -293,9 +383,46 @@ export const updateMemberRoleService = async (
   // Update role only when required
 
   if (member.role !== newRole) {
-    member.role = newRole;
+    const previousRole = member.role;
 
-    await member.save();
+    const updatedMember = await ProjectMember.findOneAndUpdate(
+      {
+        _id: member._id,
+        projectId,
+        role: previousRole,
+        userId: member.userId,
+      },
+      {
+        $set: {
+          role: newRole,
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    );
+
+    if (!updatedMember) {
+      throw new ApiError(
+        409,
+        "Membership changed. Please refresh and try again.",
+      );
+    }
+
+    await notifyProjectMember({
+      recipientId: updatedMember.userId,
+      actorId: currentUserId,
+      projectId,
+
+      type: NOTIFICATION_TYPES.PROJECT_ROLE_UPDATED,
+
+      title: "Project Role Updated",
+
+      message: `Your role in "${project.name}" has been changed from ${previousRole} to ${newRole}.`,
+    });
+
+    return updatedMember.populate("userId", "name email avatar isActive");
   }
 
   return member.populate("userId", "name email avatar isActive");

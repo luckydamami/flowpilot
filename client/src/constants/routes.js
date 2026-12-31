@@ -18,4 +18,5 @@ export const ROUTES = Object.freeze({
   MY_TASKS: "/my-tasks",
 
   PROFILE: "/profile",
+  NOTIFICATIONS: "/notifications",
 });

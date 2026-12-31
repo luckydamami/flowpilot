@@ -11,6 +11,7 @@ function Breadcrumbs() {
     [ROUTES.PROJECTS]: "Projects",
     [ROUTES.MY_TASKS]: "My Tasks",
     [ROUTES.PROFILE]: "My Profile",
+    [ROUTES.NOTIFICATIONS]: "Notifications",
   };
 
   const isProjectDetails = pathname.startsWith("/projects/");

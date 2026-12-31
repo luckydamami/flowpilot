@@ -4,6 +4,12 @@ import Task from "../models/Task.js";
 import ApiError from "../utils/ApiError.js";
 
 import { ROLES } from "../constants/roles.js";
+import ProjectMember from "../models/ProjectMember.js";
+import User from "../models/User.js";
+
+import { createBulkNotificationsService } from "./notificationService.js";
+
+import { NOTIFICATION_TYPES } from "../constants/notificationConstants.js";
 
 import { ensureProjectAccess } from "./taskService.js";
 
@@ -36,6 +42,64 @@ const ensureTaskAccess = async (projectId, taskId, userId) => {
 const ensureProjectEditable = (project) => {
   if (project.status === "archived") {
     throw new ApiError(400, "Cannot modify comments in an archived project");
+  }
+};
+
+// ========================================
+// COMMENT NOTIFICATION HELPER
+// ========================================
+
+const notifyTaskComment = async ({ task, comment, actorId }) => {
+  try {
+    // Collect creator and assignee
+    const candidateIds = [
+      ...new Set(
+        [task.createdBy, task.assignedTo]
+          .filter(Boolean)
+          .map((id) => String(id)),
+      ),
+    ].filter((id) => id !== String(actorId));
+
+    // Skip when no eligible candidates exist
+    if (candidateIds.length === 0) return;
+
+    // Verify current project membership
+    const memberIds = await ProjectMember.distinct("userId", {
+      projectId: task.projectId,
+      userId: { $in: candidateIds },
+    });
+
+    if (memberIds.length === 0) return;
+
+    // Exclude inactive users
+    const recipientIds = await User.distinct("_id", {
+      _id: { $in: memberIds },
+      isActive: true,
+    });
+
+    if (recipientIds.length === 0) return;
+
+    // Create notifications
+    await createBulkNotificationsService({
+      recipientIds,
+      actorId,
+
+      type: NOTIFICATION_TYPES.COMMENT_ADDED,
+
+      title: "New Comment",
+
+      message: `A new comment was added to "${task.title}".`,
+
+      projectId: task.projectId,
+      taskId: task._id,
+      commentId: comment._id,
+    });
+  } catch (error) {
+    console.error("Comment notification failed", {
+      taskId: String(task._id),
+      commentId: String(comment._id),
+      error: error.name,
+    });
   }
 };
 
@@ -84,13 +148,17 @@ export const getTaskCommentsService = async (
 // 4. CREATE COMMENT
 // ========================================
 
+// ========================================
+// 4. CREATE COMMENT
+// ========================================
+
 export const createCommentService = async (
   projectId,
   taskId,
   userId,
   commentData,
 ) => {
-  const { project } = await ensureTaskAccess(projectId, taskId, userId);
+  const { project, task } = await ensureTaskAccess(projectId, taskId, userId);
 
   ensureProjectEditable(project);
 
@@ -98,6 +166,13 @@ export const createCommentService = async (
     taskId,
     userId,
     content: commentData.content,
+  });
+
+  // Notify task creator and assignee
+  await notifyTaskComment({
+    task,
+    comment,
+    actorId: userId,
   });
 
   return comment.populate("userId", "name email avatar");

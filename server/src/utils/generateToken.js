@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { randomUUID } from "node:crypto";
 
 export const getCookieOptions = () => {
   return {
@@ -26,6 +27,7 @@ const generateToken = (res, userId, sessionVersion = 0) => {
     {
       algorithm: "HS256",
       expiresIn: process.env.JWT_EXPIRES_IN || "7d",
+      jwtid: randomUUID(),
     },
   );
 

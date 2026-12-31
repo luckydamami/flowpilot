@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { randomBytes } from "node:crypto";
+import RevokedToken from "../models/RevokedToken.js";
 import { after, before, beforeEach, mock, test } from "node:test";
 
 import bcrypt from "bcryptjs";
@@ -18,6 +20,8 @@ import { hashEmailVerificationToken } from "../utils/emailVerificationToken.js";
 
 import {
   loginLimiter,
+  resendVerificationLimiter,
+  resendVerificationEmailLimiter,
   verifyEmailLimiter,
 } from "../middleware/rateLimitMiddleware.js";
 
@@ -123,6 +127,8 @@ function applyUpdate(update) {
 // ========================================
 
 before(async () => {
+  // Mock revoked token lookup for email verification tests
+  mock.method(RevokedToken, "exists", async () => null);
   // Mock email transport
   mock.method(nodemailer, "createTransport", () => ({
     async sendMail(message) {
@@ -207,6 +213,10 @@ beforeEach(async () => {
   await verifyEmailLimiter.resetKey("127.0.0.1");
 
   await loginLimiter.resetKey("127.0.0.1");
+  await resendVerificationLimiter.resetKey("127.0.0.1");
+  await resendVerificationEmailLimiter.resetKey(
+    "resend-verification:" + credentials.email,
+  );
 
   record = null;
   mail = null;
@@ -413,6 +423,62 @@ test("verification messages are limited to active pending accounts", async () =>
 
     assert.equal(mail, null);
   }
+});
+
+async function resend() {
+  mail = null;
+  const result = await request("resend-verification", {
+    email: credentials.email,
+  });
+  assert.equal(result.status, 202);
+  // The controller queues the work with setImmediate. All I/O is mocked.
+  await nextTurn();
+  return result.body;
+}
+
+test("resend sends setup instructions without replacing a verified user's reset link", async () => {
+  record = fixture("verified");
+  record.passwordSetupRequired = true;
+  record.passwordResetTokenHash = "existing";
+  const accepted = await resend();
+  assert.equal(mail.to, credentials.email);
+  assert.match(mail.text, /\/forgot-password/);
+  assert.doesNotMatch(mail.text, /#token=/);
+  assert.equal(record.emailVerificationStatus, "verified");
+  assert.equal(record.emailVerificationTokenHash, undefined);
+  assert.equal(record.passwordResetTokenHash, "existing");
+  assert.equal(record.passwordSetupRequired, true);
+  assert.deepEqual(await resend(), accepted);
+  assert.equal(mail, null);
+  endCooldown();
+  await resend();
+  assert.match(mail.html, /\/forgot-password/);
+});
+
+test("pending resend rotates the link only after cooldown", async () => {
+  record = fixture("pending");
+  await resend();
+  const first = linkToken();
+  await resend();
+  assert.equal(mail, null);
+  endCooldown();
+  await resend();
+  assert.ok(linkToken() !== first);
+  assert.equal((await redeem(first)).status, 400);
+});
+
+test("completed, inactive and missing accounts get the same response without mail", async () => {
+  record = fixture("verified");
+  record.passwordSetupRequired = false;
+  const accepted = await resend();
+  assert.equal(mail, null);
+  record.isActive = false;
+  record.passwordSetupRequired = true;
+  assert.deepEqual(await resend(), accepted);
+  assert.equal(mail, null);
+  record = null;
+  assert.deepEqual(await resend(), accepted);
+  assert.equal(mail, null);
 });
 
 // ========================================

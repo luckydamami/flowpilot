@@ -21,6 +21,7 @@ const ProjectDetails = lazy(
 );
 const MyTasks = lazy(() => import("../pages/tasks/MyTasks.jsx"));
 const Profile = lazy(() => import("../pages/profile/Profile.jsx"));
+const Notifications = lazy(() => import("../pages/notifications/Notifications.jsx"));
 const ForgotPassword = lazy(() => import("../pages/auth/ForgotPassword.jsx"));
 const ResetPassword = lazy(() => import("../pages/auth/ResetPassword.jsx"));
 const VerificationPending = lazy(
@@ -82,6 +83,7 @@ function AppRouter() {
           <Route path={ROUTES.MY_TASKS} element={<MyTasks />} />
 
           <Route path={ROUTES.PROFILE} element={<Profile />} />
+          <Route path={ROUTES.NOTIFICATIONS} element={<Notifications />} />
         </Route>
       </Route>
 

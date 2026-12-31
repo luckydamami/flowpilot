@@ -24,7 +24,7 @@ function VerificationPending() {
   const emailSent = state?.verificationEmailSent;
 
   const [countdown, setCountdown] = useState(
-    email && emailSent === true ? RESEND_COOLDOWN : 0,
+    email && typeof emailSent === "boolean" ? RESEND_COOLDOWN : 0,
   );
 
   const [requestAccepted, setRequestAccepted] = useState(false);
@@ -68,11 +68,6 @@ function VerificationPending() {
 
       setRequestAccepted(true);
       setCountdown(RESEND_COOLDOWN);
-
-      toast.success(
-        response.message ||
-          "If the account is eligible, a verification email will be sent.",
-      );
     } catch (error) {
       if (error.response?.status === 429) {
         const retryAfter = Number(error.response.headers?.["retry-after"]);
@@ -108,7 +103,7 @@ function VerificationPending() {
         <p className="text-sm leading-relaxed text-text-secondary">
           {email
             ? "Verify your email address to activate your FlowPilot account."
-            : "Enter your registered email address to request a new verification link."}
+            : "Enter your registered email to request a verification link or password setup instructions."}
         </p>
       </div>
 
@@ -142,11 +137,21 @@ function VerificationPending() {
       {requestAccepted && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4"
+          className="space-y-2 rounded-xl border border-info-text/20 bg-info-bg p-4 text-sm text-info-text"
         >
-          <p className="text-sm text-emerald-800 dark:text-emerald-300">
-            If the account is eligible, a verification email will be sent.
-            Please check your inbox and spam folder.
+          <p>
+            Request received. If setup is incomplete, check your inbox and spam
+            folder for a verification link or password setup instructions.
+          </p>
+          <p>
+            Already verified?{" "}
+            <Link
+              to={ROUTES.FORGOT_PASSWORD}
+              className="rounded font-semibold underline focus-visible:outline-2 focus-visible:outline-focus-ring"
+            >
+              Set or reset your password
+            </Link>
+            {" "}or sign in if your account is ready.
           </p>
         </div>
       )}

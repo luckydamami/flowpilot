@@ -8,6 +8,7 @@ import authRoutes from "./routes/authRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 import ApiError from "./utils/ApiError.js";
 import memberRoutes from "./routes/memberRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 import commentRoutes from "./routes/commentRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 
@@ -21,7 +22,7 @@ const client = new URL(process.env.CLIENT_URL || "http://localhost:5173");
 if (production && client.protocol !== "https:") {
   throw new Error("Set CLIENT_URL to the HTTPS frontend origin");
 }
-const clientUrl = client.origin;
+export const clientUrl = client.origin;
 if (process.env.TRUST_PROXY_HOPS) {
   const hops = Number(process.env.TRUST_PROXY_HOPS);
   if (!Number.isSafeInteger(hops) || hops < 0) {
@@ -99,6 +100,8 @@ app.use("/api/tasks", myTaskRouter);
 // Task comment routes
 app.use("/api/projects/:projectId/tasks/:taskId/comments", commentRoutes);
 
+// Notification routes
+app.use("/api/notifications", notificationRoutes);
 // Invalid route handler
 app.use(notFound);
 

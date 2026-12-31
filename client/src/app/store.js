@@ -5,6 +5,7 @@ import projectReducer from "../features/projects/projectSlice.js";
 import taskReducer from "../features/tasks/taskSlice.js";
 import memberReducer from "../features/members/memberSlice.js";
 import commentReducer from "../features/comments/commentSlice.js";
+import notificationReducer from "../features/notifications/notificationSlice.js";
 
 export const store = configureStore({
   reducer: {
@@ -13,6 +14,7 @@ export const store = configureStore({
     tasks: taskReducer,
     members: memberReducer,
     comments: commentReducer,
+    notifications: notificationReducer,
   },
 
   devTools: import.meta.env.DEV,

@@ -11,6 +11,7 @@
     "test:email:real": "node src/scripts/testRealEmail.js",
     "test:reset-token": "node --test src/scripts/testPasswordResetToken.js",
     "test:cloudinary": "node src/scripts/testCloudinary.js",
+    "test:brevo:real": "node src/scripts/testRealBrevo.js",
     "test:avatar": "node --test src/scripts/testAvatar.js",
     "test:notifications": "node --test src/scripts/testNotifications.js",
     "test:sockets": "node --test src/scripts/testSockets.js"

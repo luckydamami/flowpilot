@@ -1,5 +1,7 @@
 import nodemailer from "nodemailer";
 
+import createBrevoTransporter from "./brevoTransport.js";
+
 const createEmailTransporter = () => {
   const {
     NODE_ENV,
@@ -10,7 +12,10 @@ const createEmailTransporter = () => {
     SMTP_PASS,
   } = process.env;
 
-  // Development email testing
+  // ========================================
+  // 1. STREAM TRANSPORT
+  // ========================================
+
   if (EMAIL_TRANSPORT === "stream") {
     if (NODE_ENV === "production") {
       throw new Error("Stream email transport is not allowed in production");
@@ -23,7 +28,18 @@ const createEmailTransporter = () => {
     });
   }
 
-  // SMTP email delivery
+  // ========================================
+  // 2. BREVO HTTPS TRANSPORT
+  // ========================================
+
+  if (EMAIL_TRANSPORT === "brevo") {
+    return createBrevoTransporter();
+  }
+
+  // ========================================
+  // 3. SMTP TRANSPORT
+  // ========================================
+
   if (EMAIL_TRANSPORT === "smtp") {
     if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS) {
       throw new Error("SMTP configuration is incomplete");
@@ -49,11 +65,17 @@ const createEmailTransporter = () => {
       connectionTimeout: 10000,
       greetingTimeout: 10000,
       socketTimeout: 30000,
+
       disableFileAccess: true,
       disableUrlAccess: true,
     });
   }
-  throw new Error("EMAIL_TRANSPORT must be either stream or smtp");
+
+  // ========================================
+  // 4. INVALID TRANSPORT
+  // ========================================
+
+  throw new Error("EMAIL_TRANSPORT must be stream, smtp or brevo");
 };
 
 export default createEmailTransporter;

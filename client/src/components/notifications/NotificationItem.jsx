@@ -73,15 +73,22 @@ const formatTime = (date) => {
   });
 };
 
-function NotificationItem({ notification, onRead, isReading = false, history = false }) {
+function NotificationItem({
+  notification,
+  onRead,
+  isReading = false,
+  history = false,
+}) {
   const { _id, title, message, type, createdAt, readAt } = notification;
 
   const isUnread = !readAt;
 
-  const config = Object.hasOwn(notificationConfig, type) ? notificationConfig[type] : {
-    icon: Bell,
-    color: "bg-primary/10 text-primary-text",
-  };
+  const config = Object.hasOwn(notificationConfig, type)
+    ? notificationConfig[type]
+    : {
+        icon: Bell,
+        color: "bg-primary/10 text-primary-text",
+      };
 
   const Icon = config.icon;
 
@@ -90,6 +97,11 @@ function NotificationItem({ notification, onRead, isReading = false, history = f
       type="button"
       disabled={!isUnread || isReading || !onRead}
       aria-busy={isUnread && isReading}
+      aria-label={
+        isUnread
+          ? `Mark as read: ${title}. ${message}`
+          : `${title}. ${message}. Read`
+      }
       onClick={() => onRead?.(_id)}
       className={`
         group relative flex w-full min-w-0 items-start gap-3
@@ -130,7 +142,9 @@ function NotificationItem({ notification, onRead, isReading = false, history = f
           {title}
         </span>
 
-        <span className={`mt-1 block leading-5 text-neutral-text ${history ? "text-sm" : "text-xs"}`}>
+        <span
+          className={`mt-1 block leading-5 text-neutral-text ${history ? "text-sm" : "text-xs"}`}
+        >
           {message}
         </span>
 
@@ -142,7 +156,13 @@ function NotificationItem({ notification, onRead, isReading = false, history = f
           {formatTime(createdAt)}
         </time>
         {isUnread && (
-          <span className={history ? "mt-1.5 block text-xs font-bold text-primary-text sm:ml-3 sm:inline-block" : "sr-only"}>
+          <span
+            className={
+              history
+                ? "mt-1.5 block text-xs font-bold text-primary-text sm:ml-3 sm:inline-block"
+                : "sr-only"
+            }
+          >
             {isReading ? "Marking as read…" : "Mark as read"}
           </span>
         )}

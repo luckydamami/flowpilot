@@ -72,6 +72,23 @@ const notificationSlice = createSlice({
       refreshList(history);
     },
 
+    // Synchronize notification data after socket events
+    syncNotifications: (state) => {
+      // Invalidate outdated requests
+      state.listRequestId = null;
+      state.history.listRequestId = null;
+      state.countRequestId = null;
+
+      // Reset loading states
+      state.loading = false;
+      state.history.loading = false;
+      state.countLoading = false;
+
+      // Trigger fresh API requests
+      state.listVersion += 1;
+      state.history.listVersion += 1;
+      state.refreshVersion += 1;
+    },
     clearNotificationErrors: (state) => {
       state.error = null;
       state.countError = null;
@@ -185,7 +202,8 @@ const notificationSlice = createSlice({
           if (list.loading || list.status !== "all") {
             if (
               list.status === "unread" &&
-              item && list.notifications.length === 1 &&
+              item &&
+              list.notifications.length === 1 &&
               list.page > 1
             ) {
               list.page -= 1;
@@ -251,6 +269,7 @@ export const {
   clearNotificationErrors,
   changeHistoryQuery,
   requestCountRefresh,
+  syncNotifications,
 } = notificationSlice.actions;
 
 export default notificationSlice.reducer;

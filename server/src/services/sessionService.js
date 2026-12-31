@@ -1,9 +1,46 @@
 import jwt from "jsonwebtoken";
-
+import { createHash } from "node:crypto";
+import RevokedToken from "../models/RevokedToken.js";
 import User from "../models/User.js";
 import ApiError from "../utils/ApiError.js";
 
 import { requireVerifiedEmail } from "./emailVerificationService.js";
+
+// Generate token fingerprint
+const hashSessionToken = (token) => {
+  return createHash("sha256").update(token).digest("hex");
+};
+
+// Revoke current login token
+export const revokeSessionToken = async (token) => {
+  if (!token) return;
+
+  let decoded;
+
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: ["HS256"],
+    });
+  } catch {
+    // Invalid or expired tokens are already unusable
+    return;
+  }
+
+  if (!Number.isSafeInteger(decoded.exp)) return;
+
+  const tokenHash = hashSessionToken(token);
+
+  await RevokedToken.updateOne(
+    { tokenHash },
+    {
+      $setOnInsert: {
+        tokenHash,
+        expiresAt: new Date(decoded.exp * 1000),
+      },
+    },
+    { upsert: true },
+  );
+};
 
 // Verify authenticated user session
 export const verifyUserSession = async (token, { onInvalidSession } = {}) => {
@@ -21,6 +58,17 @@ export const verifyUserSession = async (token, { onInvalidSession } = {}) => {
     });
   } catch {
     throw new ApiError(401, "Invalid or expired token. Please login again");
+  }
+
+  // Reject revoked login sessions
+  const revoked = await RevokedToken.exists({
+    tokenHash: hashSessionToken(token),
+  });
+
+  if (revoked) {
+    onInvalidSession?.();
+
+    throw new ApiError(401, "Session expired. Please login again.");
   }
 
   // Find authenticated user

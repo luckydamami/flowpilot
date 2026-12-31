@@ -60,6 +60,18 @@ function NotificationMenu() {
     <div ref={menuRef} className="relative">
       <NotificationBell isOpen={isOpen} onClick={toggleMenu} />
 
+      {/* Screen reader notification updates */}
+      <span
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {unreadCount === 0
+          ? "No unread notifications"
+          : `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}`}
+      </span>
+
       {isOpen && (
         <NotificationDropdown onClose={closeMenu}>
           {unreadCount > 0 && (

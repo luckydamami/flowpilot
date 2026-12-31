@@ -22,16 +22,17 @@ function NotificationDropdown({ onClose, children }) {
       id="notification-dropdown"
       aria-label="Notifications"
       className="
-        fixed inset-x-3 top-[72px] z-[70]
-        flex max-h-[calc(100dvh-90px)] flex-col
-        overflow-hidden rounded-2xl
-        border border-border bg-surface
-        shadow-xl shadow-black/10
-        dark:shadow-black/30
-        sm:absolute sm:inset-x-auto sm:right-0
-        sm:top-full sm:mt-3 sm:w-[380px]
-        sm:max-h-[min(500px,calc(100dvh-100px))]
-      "
+    fixed inset-x-3 top-[72px] z-[70]
+    flex max-h-[calc(100dvh-90px)] flex-col
+    overflow-hidden rounded-2xl
+    border border-border bg-surface
+    shadow-xl shadow-black/10
+    dark:shadow-black/30
+    md:absolute md:inset-x-auto md:right-0
+    md:top-full md:mt-3 md:w-[380px]
+    md:max-h-[min(500px,calc(100dvh-100px))]
+    motion-safe:transition-shadow
+  "
     >
       {/* Header */}
       <div
@@ -62,7 +63,9 @@ function NotificationDropdown({ onClose, children }) {
                 ? "Count unavailable"
                 : unreadCount > 0
                   ? `${unreadCount} unread`
-                  : countLoading ? "Checking for updates…" : "You're all caught up"}
+                  : countLoading
+                    ? "Checking for updates…"
+                    : "You're all caught up"}
             </p>
           </div>
         </div>
@@ -87,7 +90,21 @@ function NotificationDropdown({ onClose, children }) {
       </div>
 
       {/* Notification Content */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
+      <div
+        role="region"
+        aria-label="Notification list"
+        tabIndex={0}
+        className="
+    min-h-0 flex-1
+    overflow-y-auto overflow-x-hidden
+    overscroll-contain
+    focus-visible:outline-2
+    focus-visible:-outline-offset-2
+    focus-visible:outline-focus-ring
+  "
+      >
+        {children}
+      </div>
       <Link
         to={ROUTES.NOTIFICATIONS}
         onClick={viewAll}

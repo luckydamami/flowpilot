@@ -5,6 +5,10 @@ import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import Notification from "../models/Notification.js";
+import {
+  revokeSessionToken,
+  verifyUserSession,
+} from "../services/sessionService.js";
 
 import {
   createNotificationService,
@@ -856,4 +860,54 @@ test("21. Reject old session and preserve fresh login", async () => {
 
   assert.equal(data.active, true);
   assert.equal(newClient.connected, true);
+});
+
+// ========================================
+// 14. TOKEN REVOCATION SECURITY TESTS
+// ========================================
+
+test("22. Revoked JWT fails session verification", async () => {
+  const token = createToken(userId);
+
+  await revokeSessionToken(token);
+
+  await assert.rejects(
+    verifyUserSession(token),
+    (error) => error.statusCode === 401,
+  );
+});
+
+test("23. Revoked JWT cannot reconnect socket", async () => {
+  const token = createToken(userId);
+
+  await revokeSessionToken(token);
+
+  const client = createClient(token);
+
+  await assert.rejects(connectClient(client), /Authentication failed/);
+
+  assert.equal(client.connected, false);
+});
+
+test("24. Logout preserves independent login sessions", async () => {
+  const firstToken = createToken(userId);
+  const secondToken = createToken(userId);
+
+  await revokeSessionToken(firstToken);
+
+  await assert.rejects(
+    verifyUserSession(firstToken),
+    (error) => error.statusCode === 401,
+  );
+
+  const session = await verifyUserSession(secondToken);
+
+  assert.equal(String(session.user._id), String(userId));
+
+  const client = createClient(secondToken);
+
+  await connectClient(client);
+  await waitForRoom(client, userId);
+
+  assert.equal(client.connected, true);
 });

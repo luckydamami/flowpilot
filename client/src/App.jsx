@@ -1,8 +1,15 @@
 import { Toaster } from "react-hot-toast";
+
 import AppRouter from "./routes/AppRouter.jsx";
+
 import AuthInitializer from "./components/common/AuthInitializer.jsx";
 
+import useNotificationSocket from "./hooks/useNotificationSocket.js";
+
 function App() {
+  // Global real-time notification connection
+  useNotificationSocket();
+
   return (
     <>
       <AuthInitializer>

@@ -14,7 +14,9 @@
     "test:brevo:real": "node src/scripts/testRealBrevo.js",
     "test:avatar": "node --test src/scripts/testAvatar.js",
     "test:notifications": "node --test src/scripts/testNotifications.js",
-    "test:sockets": "node --test src/scripts/testSockets.js"
+    "test:sockets": "node --test src/scripts/testSockets.js",
+    "test:gemini": "node src/scripts/testGemini.js",
+    "test:ai": "node src/scripts/testAITaskGeneration.js"
   },
   "config": {
     "mongodbMemoryServer": {
@@ -26,6 +28,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.12.1",
     "cookie-parser": "^1.4.7",

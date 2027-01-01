@@ -10,6 +10,11 @@ import {
   getMyTasks,
   getTaskStatistics,
 } from "../controllers/taskController.js";
+import { generateAITasks } from "../controllers/aiController.js";
+
+import { generateTasksSchema } from "../validators/aiValidator.js";
+
+import { aiTaskGenerationLimiter } from "../middleware/rateLimitMiddleware.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { requireProjectMember } from "../middleware/projectMiddleware.js";
 import { requirePermission } from "../middleware/authorizeMiddleware.js";
@@ -34,6 +39,15 @@ const router = express.Router({
 });
 
 router.use(protect, requireProjectMember);
+
+// AI Task Generation
+router.post(
+  "/ai/generate",
+  requirePermission(PERMISSIONS.CREATE_TASK),
+  aiTaskGenerationLimiter,
+  validate(generateTasksSchema),
+  generateAITasks,
+);
 
 // Create Task
 router.post(

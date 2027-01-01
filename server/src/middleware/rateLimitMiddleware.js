@@ -160,3 +160,20 @@ export const changePasswordLimiter = rateLimit({
     errors: [],
   },
 });
+// AI task generation limiter - per authenticated user
+export const aiTaskGenerationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+
+  max: 5,
+
+  keyGenerator: (req) => `ai-generation:${req.user._id}`,
+
+  standardHeaders: true,
+
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    message: "AI generation limit reached. Please try again after 15 minutes.",
+  },
+});
